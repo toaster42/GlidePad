@@ -1,6 +1,6 @@
 # GlidePad: Ultra-Low-Latency Wireless Trackpad & Remote Control
 
-[![Android CI](https://github.com/aistudio/glidepad/actions/workflows/ci.yml/badge.svg)](https://github.com/aistudio/glidepad/actions/workflows/ci.yml)
+[![Android CI](https://github.com/toaster42/GlidePad/actions/workflows/ci.yml/badge.svg)](https://github.com/toaster42/GlidePad/actions/workflows/ci.yml)
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20ChromeOS-00E5FF.svg)](https://developer.android.com)
 [![Protocol](https://img.shields.io/badge/Protocol-UDP%20%2F%20Bluetooth%20HID-7000FF.svg)](#wire-protocol-specifications)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-10B981.svg)](LICENSE)
@@ -115,7 +115,7 @@ The PC receiver script runs on the target computer (Windows, macOS, or Linux). I
 #### Setup
 ```bash
 # Clone the repository
-git clone https://github.com/aistudio/glidepad.git
+git clone https://github.com/toaster42/GlidePad.git
 cd glidepad
 
 # Create a virtual environment (recommended)

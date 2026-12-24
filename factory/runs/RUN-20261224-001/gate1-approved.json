@@ -1,0 +1,8 @@
+{
+    "runId":  "RUN-20261224-001",
+    "specPath":  "factory/specs/SPEC-003-stabilization-and-repo-hygiene.md",
+    "specSha256":  "72b8c62c827574c3a9a3dc0b96e131676712b8a22fde3f8d73c22c42ec7ef2be",
+    "targetProject":  ".",
+    "approvedAtUtc":  "2026-12-24T08:12:45Z",
+    "approvedBy":  "toaster42"
+}

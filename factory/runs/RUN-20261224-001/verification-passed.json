@@ -1,0 +1,51 @@
+{
+  "runId": "RUN-20261224-001",
+  "specPath": "factory/specs/SPEC-003-stabilization-and-repo-hygiene.md",
+  "verifiedAtUtc": "2026-12-24T08:23:10Z",
+  "commands": [
+    {
+      "name": "build",
+      "command": ".\\gradlew.bat --no-daemon :app:assembleDebug :app:testDebugUnitTest",
+      "exitCode": 0
+    },
+    {
+      "name": "test",
+      "command": ".\\gradlew.bat --no-daemon :app:testDebugUnitTest",
+      "exitCode": 0
+    },
+    {
+      "name": "lint",
+      "command": "python - (ast.parse over root *.py: 6 files OK)",
+      "exitCode": 0
+    }
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "status": "pass",
+      "evidence": "Select-String confirmed 0 hits for 'aistudio/glidepad' in README.md; lines 3 and 118 reference https://github.com/toaster42/GlidePad."
+    },
+    {
+      "id": "AC-2",
+      "status": "pass",
+      "evidence": "AGENTS.md line 3 scopes invariants to 'GlidePad' (not 'projects/GlidePad'), retains Section 2 Android Studio Agent Mode workflow, and measures 2383 bytes (< 24 KB budget)."
+    },
+    {
+      "id": "AC-3",
+      "status": "pass",
+      "evidence": "factory/knowledge/ROADMAP.md lists SPEC-003 under Minor Patches targeting v0.1.1, notes v0.1.x tags vs. app/build.gradle.kts versionName='6.0' / versionCode=6, and sets upcoming planned specs to SPEC-004+."
+    },
+    {
+      "id": "AC-4",
+      "status": "pass",
+      "evidence": "gradlew.bat --no-daemon :app:assembleDebug :app:testDebugUnitTest exited 0 (BUILD SUCCESSFUL in 9m 57s, 49 actionable tasks executed); Python AST check exited 0 (6 files OK)."
+    },
+    {
+      "id": "AC-5",
+      "status": "pass",
+      "evidence": "git status / git diff --stat confirm changes are strictly scoped to README.md, AGENTS.md, and factory/ (no Android source, Gradle script, or Python changes)."
+    }
+  ],
+  "reviewerApproved": true,
+  "qaApproved": true
+}
