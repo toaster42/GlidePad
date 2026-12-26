@@ -1,0 +1,19 @@
+{
+  "newTestFiles": [
+    "app/src/test/java/com/example/LocalIpTest.kt"
+  ],
+  "newTestFunctions": [
+    {
+      "file": "app/src/test/java/com/example/LocalIpTest.kt",
+      "testName": "selectsFirstAssignedIpv4"
+    },
+    {
+      "file": "app/src/test/java/com/example/LocalIpTest.kt",
+      "testName": "ignoresIpv6AndLoopback"
+    },
+    {
+      "file": "app/src/test/java/com/example/LocalIpTest.kt",
+      "testName": "disconnectedOrEmptyWifiHasNoAddress"
+    }
+  ]
+}

@@ -20,9 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Computer
-import androidx.compose.material.icons.filled.FiberManualRecord
-import androidx.compose.material.icons.filled.ListAlt
+import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -60,7 +58,7 @@ import com.example.ui.theme.TextSecondary
  * Renders a simulated desktop viewport showing live cursor coordinates, click ripple states,
  * scroll offsets, last triggered gesture/key badges, and a scrolling monospace log of dispatched HID packets.
  *
- * @param viewModel Application [MainViewModel] providing [com.example.model.VirtualScreenState] and transport statistics.
+ * @param viewModel Application [MainViewModel] providing [com.example.VirtualScreenState] and transport statistics.
  * @param modifier Optional [Modifier] applied to the root layout column.
  */
 @Composable
@@ -215,7 +213,7 @@ fun VirtualPreviewScreen(
         // Live HID Packet Logs
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                imageVector = Icons.Default.ListAlt,
+                imageVector = Icons.AutoMirrored.Filled.ListAlt,
                 contentDescription = null,
                 tint = ElectricBlue,
                 modifier = Modifier.size(18.dp)

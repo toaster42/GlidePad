@@ -1,15 +1,8 @@
 package com.example.ui.theme
 
-import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 
 /**
  * Primary OLED-optimized cyber dark color scheme for GlidePad.
@@ -51,7 +44,7 @@ private val LightColorScheme = darkColorScheme(
 )
 
 /**
- * Root Material 3 theme wrapper for GlidePad, configuring edge-to-edge dark system bars and cyber color tokens.
+ * Root Material 3 theme wrapper for GlidePad, configuring its dark color scheme and typography.
  *
  * @param darkTheme Whether dark theme styling should be applied (defaults to `true`).
  * @param dynamicColor Whether Android 12+ dynamic wallpaper color extraction is enabled (defaults to `false`).
@@ -63,24 +56,8 @@ fun MyApplicationTheme(
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = DarkColorScheme
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as? Activity)?.window
-            window?.let {
-                WindowCompat.setDecorFitsSystemWindows(it, false)
-                it.statusBarColor = SurfaceDark900.toArgb()
-                it.navigationBarColor = SurfaceDark900.toArgb()
-                val controller = WindowCompat.getInsetsController(it, view)
-                controller.isAppearanceLightStatusBars = false
-                controller.isAppearanceLightNavigationBars = false
-            }
-        }
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = DarkColorScheme,
         typography = Typography,
         content = content
     )

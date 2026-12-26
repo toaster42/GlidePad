@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.app.Application
 import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -18,7 +19,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocusable
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -35,6 +36,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.AppScreen
 import com.example.MainAppContent
 import com.example.MainViewModel
+import com.example.enableGlidePadEdgeToEdge
 import com.example.engine.TouchpadEngine
 import com.example.model.AccelerationProfile
 import com.example.model.ConnectionMode
@@ -54,6 +56,7 @@ import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,7 +68,12 @@ import org.robolectric.annotation.Config
 class MainLayoutFrameUiTest {
 
     @get:Rule
-    val composeTestRule = createComposeRule()
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun configureHostWindow() {
+        composeTestRule.runOnUiThread { composeTestRule.activity.enableGlidePadEdgeToEdge() }
+    }
 
     private fun testSettings(): TouchpadSettings = TouchpadSettings(
         pointerSensitivity = 1.0f,

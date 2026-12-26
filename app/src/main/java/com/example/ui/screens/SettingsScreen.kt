@@ -22,7 +22,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
@@ -31,15 +34,10 @@ import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Feedback
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.Login
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Vibration
@@ -255,7 +253,7 @@ fun SettingsScreen(
                             if (isSigningIn) {
                                 CircularProgressIndicator(color = SurfaceDark900, modifier = Modifier.height(16.dp))
                             } else {
-                                Icon(Icons.Default.Login, contentDescription = null, tint = SurfaceDark900)
+                                Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, tint = SurfaceDark900)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Sign in with Google", color = SurfaceDark900, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
@@ -302,7 +300,7 @@ fun SettingsScreen(
                                 onClick = { viewModel.signOut(context) },
                                 modifier = Modifier.testTag("sign_out_button")
                             ) {
-                                Icon(Icons.Default.Logout, contentDescription = "Sign Out", tint = TextMuted)
+                                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign Out", tint = TextMuted)
                             }
                         }
 
@@ -529,7 +527,7 @@ fun SettingsScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.ShowChart,
+                            imageVector = Icons.AutoMirrored.Filled.ShowChart,
                             contentDescription = null,
                             tint = ElectricBlue,
                             modifier = Modifier.size(20.dp)
@@ -882,7 +880,7 @@ fun SettingsScreen(
                                 }
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Icon(
-                                    Icons.Default.KeyboardArrowRight,
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                     contentDescription = null,
                                     tint = TextMuted,
                                     modifier = Modifier.size(16.dp)

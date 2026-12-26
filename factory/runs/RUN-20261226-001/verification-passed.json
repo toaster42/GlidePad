@@ -1,0 +1,88 @@
+{
+  "runId": "RUN-20261226-001",
+  "specPath": "factory/specs/SPEC-004-android-modernization-and-deprecation-cleanup.md",
+  "specSha256": "6b68d49b5e14256f293b5f0275d86a9adda5fb44db77b345ab7220c0aef63015",
+  "verifiedAtUtc": "2026-12-26T03:32:55.494411+00:00",
+  "commands": [
+    {
+      "name": "android",
+      "command": ".\\gradlew.bat --no-daemon :app:compileDebugKotlin :app:assembleDebug :app:testDebugUnitTest",
+      "exitCode": 0
+    },
+    {
+      "name": "docs",
+      "command": ".\\gradlew.bat --no-daemon dokkaGenerateHtml",
+      "exitCode": 0
+    },
+    {
+      "name": "lint",
+      "command": "python -c \"import ast, pathlib; [ast.parse(p.read_text(encoding='utf-8'), filename=str(p)) for p in sorted(pathlib.Path('.').glob('*.py'))]\"",
+      "exitCode": 0
+    },
+    {
+      "name": "diff",
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "status": "pass",
+      "evidence": "ACCESS_NETWORK_STATE present. Active Wi-Fi transport and LinkProperties checked. Three LocalIpTest cases passed."
+    },
+    {
+      "id": "AC-2",
+      "status": "pass",
+      "evidence": "Dark SystemBarStyle for both bars. MainAppContent identical to HEAD, including IME gate and safeDrawing. Layout tests passed. API 37 emulator screenshots show keyboard retained with IME and expanded landscape navigation."
+    },
+    {
+      "id": "AC-3",
+      "status": "pass",
+      "evidence": "Compared added AutoMirrored references with expected multiset of 12 icons across four screens."
+    },
+    {
+      "id": "AC-4",
+      "status": "pass",
+      "evidence": "compileDebugKotlin executed with zero Kotlin deprecation warnings."
+    },
+    {
+      "id": "AC-5",
+      "status": "pass",
+      "evidence": "Dokka 2.1 legacy BaseExtension lookup on AGP 9 documented in app/build.gradle.kts. 527 HTML files including index and getDeviceLocalIp page. VirtualScreenState link resolved."
+    },
+    {
+      "id": "AC-6",
+      "status": "pass",
+      "evidence": "Debug APK built. Unit results {'tests': 78, 'failures': 0, 'errors': 0, 'skipped': 0}. AST parsed all six root Python files."
+    }
+  ],
+  "testOracles": [
+    {
+      "file": "app/src/test/java/com/example/LocalIpTest.kt",
+      "testName": "selectsFirstAssignedIpv4",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Pre-fix isolated naive selector (first address or Unknown), java -cp \"$cp;$dir/classes\" org.junit.runner.JUnitCore com.example.LocalIpTest exited 1. Expected 192.168.1.7 but got 2001:db8:0:0:0:0:0:1",
+      "negativeCase": "Skips IPv6, loopback and unspecified before first assigned IPv4"
+    },
+    {
+      "file": "app/src/test/java/com/example/LocalIpTest.kt",
+      "testName": "ignoresIpv6AndLoopback",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Pre-fix isolated naive selector (first address or Unknown), java -cp \"$cp;$dir/classes\" org.junit.runner.JUnitCore com.example.LocalIpTest exited 1. Expected Wi-Fi not connected but got 2001:db8:0:0:0:0:0:1",
+      "negativeCase": "Rejects IPv6-only, loopback-only and unspecified addresses"
+    },
+    {
+      "file": "app/src/test/java/com/example/LocalIpTest.kt",
+      "testName": "disconnectedOrEmptyWifiHasNoAddress",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Pre-fix isolated naive selector (first address or Unknown), java -cp \"$cp;$dir/classes\" org.junit.runner.JUnitCore com.example.LocalIpTest exited 1. Expected Wi-Fi not connected but got Unknown",
+      "negativeCase": "Null and empty links return Wi-Fi not connected"
+    }
+  ],
+  "reviewerApproved": true,
+  "qaApproved": true
+}

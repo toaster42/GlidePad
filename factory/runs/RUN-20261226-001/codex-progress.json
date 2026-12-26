@@ -1,0 +1,115 @@
+{
+  "graph": "c3dd2a797aac14c5b08a151ee3a5f42e446a8d3882a992e3bf71a7675daa1f77",
+  "approval": "9b55da8e55647ca78d584df746d49e1358b501708d0fc875348268610b47326e",
+  "completed": {
+    "network": "IPv4 helper and three focused tests inspected, standalone JUnit 3 passed",
+    "ui": "12 migrations verified and MainAppContent identical to HEAD",
+    "docs": "Cached Dokka adapter inspected and legacy BaseExtension lookup documented"
+  },
+  "worktree": "45e20a9560c0a4efd398026f4a4810f9b4693f656ac65e8243828d6d1f78ebe3",
+  "lintBaseline": null,
+  "t3": {
+    "engine": "native",
+    "reason": "confirmed T3 session and available tools",
+    "batch": {},
+    "checks": {
+      "review": {
+        "status": "passed",
+        "ref": "/root/link_review",
+        "evidence": "Approved. VirtualScreenState link resolves to generated page and diff check passed.",
+        "files": []
+      },
+      "qa": {
+        "status": "passed",
+        "ref": "/root/docs_qa",
+        "evidence": "QA approved 527 HTML files, correct links, 78 tests, six Python files, 12 icons, P-04 and prior seven emulator captures.",
+        "files": []
+      }
+    },
+    "limit": 3,
+    "history": [
+      {
+        "task": "network",
+        "status": "passed",
+        "ref": "/root/network",
+        "evidence": "IPv4 helper and three focused tests inspected, standalone JUnit 3 passed",
+        "files": [
+          "app/src/main/java/com/example/service/NetworkStreamManager.kt",
+          "app/src/test/java/com/example/LocalIpTest.kt"
+        ]
+      },
+      {
+        "task": "ui",
+        "status": "passed",
+        "ref": "/root/ui",
+        "evidence": "12 migrations verified and MainAppContent identical to HEAD",
+        "files": [
+          "app/src/main/java/com/example/MainActivity.kt",
+          "app/src/main/java/com/example/ui/theme/Theme.kt",
+          "app/src/main/java/com/example/ui/screens/KeyboardScreen.kt",
+          "app/src/main/java/com/example/ui/screens/MacrosScreen.kt",
+          "app/src/main/java/com/example/ui/screens/SettingsScreen.kt",
+          "app/src/main/java/com/example/ui/screens/VirtualPreviewScreen.kt"
+        ]
+      },
+      {
+        "task": "docs",
+        "status": "passed",
+        "ref": "/root/docs",
+        "evidence": "Cached Dokka adapter inspected and legacy BaseExtension lookup documented",
+        "files": [
+          "app/build.gradle.kts"
+        ]
+      },
+      {
+        "checks": {
+          "review": {
+            "status": "passed",
+            "ref": "/root/review",
+            "evidence": "Approved. No blockers. VPN transport may expose tunnel IP.",
+            "files": []
+          },
+          "qa": {
+            "status": "ready"
+          }
+        },
+        "revision": "2038c8e0970ba7ecce41db5387ad9dbc3e88bbf2ed27e7ae3435d70c70be69a9",
+        "remediation": "Two failing DEF-001 tests exposed missing edge-to-edge in test host. Share production setup without changing assertions."
+      },
+      {
+        "checks": {
+          "review": {
+            "status": "passed",
+            "ref": "/root/recheck",
+            "evidence": "Approved. Both DEF-001 tests retain every inset, resize and assertion. VPN caveat remains.",
+            "files": []
+          },
+          "qa": {
+            "status": "failed",
+            "ref": "/root/qa",
+            "evidence": "Automated tests and seven screenshots passed but parent found empty Dokka directory.",
+            "files": []
+          }
+        },
+        "revision": "dc7059fa893c97f10d91c16341a854c9199919503340bc1e4a9f8cd9389f6a2a",
+        "remediation": "Dokka now receives main sources and Android classpath. Recorded test host lesson."
+      },
+      {
+        "checks": {
+          "review": {
+            "status": "passed",
+            "ref": "/root/final_review",
+            "evidence": "Approved. Verified 527 pages. Stale KDoc target identified.",
+            "files": []
+          },
+          "qa": {
+            "status": "ready"
+          }
+        },
+        "revision": "2d581da07797b3743aad31b31437c2ccb44064770116866fdd5f40263b498332",
+        "remediation": "Corrected stale VirtualScreenState KDoc target surfaced by actual HTML rendering."
+      }
+    ],
+    "revision": "45e20a9560c0a4efd398026f4a4810f9b4693f656ac65e8243828d6d1f78ebe3"
+  }
+}
