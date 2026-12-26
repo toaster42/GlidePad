@@ -1,0 +1,115 @@
+{
+  "waves": [
+    {
+      "tasks": [
+        {
+          "id": "network",
+          "acceptance_criteria": [
+            "AC-1"
+          ],
+          "owned_paths": [
+            "app/src/main/java/com/example/service/NetworkStreamManager.kt",
+            "app/src/test/java/com/example/LocalIpTest.kt"
+          ],
+          "instructions": "Test red first then replace IP lookup",
+          "context": {
+            "decisions": [],
+            "exclusions": [
+              "No P-04, dependency version, protocol or Python changes"
+            ],
+            "contracts": [
+              {
+                "sha256": "c2077e356361c9dcf15364a6714ccc3b0b28e60daf26a5b801b0dc0daa54bd67",
+                "path": "AGENTS.md"
+              }
+            ],
+            "terminology": [],
+            "specSha256": "6b68d49b5e14256f293b5f0275d86a9adda5fb44db77b345ab7220c0aef63015",
+            "lessons": []
+          },
+          "title": "Wi-Fi address"
+        },
+        {
+          "id": "ui",
+          "acceptance_criteria": [
+            "AC-2",
+            "AC-3",
+            "AC-4"
+          ],
+          "owned_paths": [
+            "app/src/main/java/com/example/MainActivity.kt",
+            "app/src/main/java/com/example/ui/theme/Theme.kt",
+            "app/src/main/java/com/example/ui/screens/KeyboardScreen.kt",
+            "app/src/main/java/com/example/ui/screens/MacrosScreen.kt",
+            "app/src/main/java/com/example/ui/screens/SettingsScreen.kt",
+            "app/src/main/java/com/example/ui/screens/VirtualPreviewScreen.kt"
+          ],
+          "instructions": "Preserve P-04 and migrate 12 icons",
+          "context": {
+            "decisions": [],
+            "exclusions": [
+              "No P-04, dependency version, protocol or Python changes"
+            ],
+            "contracts": [
+              {
+                "sha256": "c2077e356361c9dcf15364a6714ccc3b0b28e60daf26a5b801b0dc0daa54bd67",
+                "path": "AGENTS.md"
+              }
+            ],
+            "terminology": [],
+            "specSha256": "6b68d49b5e14256f293b5f0275d86a9adda5fb44db77b345ab7220c0aef63015",
+            "lessons": []
+          },
+          "title": "Modernize bars and icons"
+        },
+        {
+          "id": "docs",
+          "acceptance_criteria": [
+            "AC-5",
+            "AC-6"
+          ],
+          "owned_paths": [
+            "app/build.gradle.kts"
+          ],
+          "instructions": "Inspect Dokka adapter and document limitation or configure fix. Parent verifies build.",
+          "context": {
+            "decisions": [],
+            "exclusions": [
+              "No P-04, dependency version, protocol or Python changes"
+            ],
+            "contracts": [
+              {
+                "sha256": "c2077e356361c9dcf15364a6714ccc3b0b28e60daf26a5b801b0dc0daa54bd67",
+                "path": "AGENTS.md"
+              }
+            ],
+            "terminology": [],
+            "specSha256": "6b68d49b5e14256f293b5f0275d86a9adda5fb44db77b345ab7220c0aef63015",
+            "lessons": []
+          },
+          "title": "Dokka compatibility"
+        }
+      ]
+    }
+  ],
+  "stack_profile": {
+    "commands": {
+      "install": "",
+      "build": ".\\gradlew.bat :app:assembleDebug",
+      "lint": "python -c \"import ast, pathlib; [ast.parse(p.read_text(encoding='utf-8'), filename=str(p)) for p in sorted(pathlib.Path('.').glob('*.py'))]\"",
+      "typecheck": "",
+      "test": ".\\gradlew.bat :app:testDebugUnitTest"
+    },
+    "host_hint": "t3_code",
+    "languages": [
+      "android",
+      "kotlin",
+      "python"
+    ]
+  },
+  "runId": "RUN-20261226-001",
+  "spec_id": "SPEC-004",
+  "specSha256": "6b68d49b5e14256f293b5f0275d86a9adda5fb44db77b345ab7220c0aef63015",
+  "target_project": ".",
+  "base_head_ref": "95a7b775df6fb5b274922eeaa952ab66c981c16d"
+}

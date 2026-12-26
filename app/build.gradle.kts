@@ -146,10 +146,21 @@ dependencies {
   "ksp"(libs.moshi.kotlin.codegen)
 }
 
+// Dokka 2.1's AndroidExtensionWrapper looks up the legacy BaseExtension by type.
+// AGP 9's new DSL exposes ApplicationExtension, so the adapter warns and skips
+// automatic discovery. Supply the main sources and Android classpath explicitly
+// so dokkaGenerateHtml cannot silently succeed with an empty publication.
 configure<DokkaExtension> {
   moduleName.set("GlidePad")
-  dokkaSourceSets.configureEach {
+  dokkaSourceSets.maybeCreate("main").apply {
+    sourceRoots.from(layout.projectDirectory.dir("src/main/java"))
     documentedVisibilities.set(setOf(VisibilityModifier.Public))
+  }
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+  extensions.getByType<DokkaExtension>().dokkaSourceSets.named("main") {
+    classpath.from(androidComponents.sdkComponents.bootClasspath, variant.compileClasspath)
   }
 }
 

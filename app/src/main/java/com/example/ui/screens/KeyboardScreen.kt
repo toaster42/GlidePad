@@ -19,21 +19,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Backspace
-import androidx.compose.material.icons.filled.KeyboardReturn
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
+import androidx.compose.material.icons.automirrored.filled.VolumeMute
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.VolumeDown
-import androidx.compose.material.icons.filled.VolumeMute
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -136,7 +126,7 @@ fun KeyboardScreen(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.testTag("send_text_button")
                 ) {
-                    Icon(Icons.Default.Send, contentDescription = "Send", tint = SurfaceDark900, modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = SurfaceDark900, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -155,13 +145,13 @@ fun KeyboardScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { viewModel.executeGestureAction(GestureAction.MUTE) }) {
-                Icon(Icons.Default.VolumeMute, contentDescription = "Mute", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                Icon(Icons.AutoMirrored.Filled.VolumeMute, contentDescription = "Mute", tint = TextSecondary, modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = { viewModel.executeGestureAction(GestureAction.VOLUME_DOWN) }) {
-                Icon(Icons.Default.VolumeDown, contentDescription = "Vol Down", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                Icon(Icons.AutoMirrored.Filled.VolumeDown, contentDescription = "Vol Down", tint = TextSecondary, modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = { viewModel.executeGestureAction(GestureAction.VOLUME_UP) }) {
-                Icon(Icons.Default.VolumeUp, contentDescription = "Vol Up", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Vol Up", tint = TextSecondary, modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = { viewModel.executeGestureAction(GestureAction.PLAY_PAUSE) }) {
                 Icon(Icons.Default.PlayArrow, contentDescription = "Play/Pause", tint = NeonCyan, modifier = Modifier.size(20.dp))

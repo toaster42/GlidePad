@@ -1,0 +1,10 @@
+{
+    "runId":  "RUN-20261226-001",
+    "specPath":  "factory/specs/SPEC-004-android-modernization-and-deprecation-cleanup.md",
+    "specSha256":  "6b68d49b5e14256f293b5f0275d86a9adda5fb44db77b345ab7220c0aef63015",
+    "targetProject":  ".",
+    "approvedAtUtc":  "2026-12-26T03:20:10Z",
+    "approvalMode":  "standard",
+    "decisionBasis":  "human",
+    "approvedBy":  "toaster42"
+}

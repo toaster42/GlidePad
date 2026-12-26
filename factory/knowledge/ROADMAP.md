@@ -1,6 +1,6 @@
-# GlidePad Roadmap (Now / Next / Later)
+# GlidePad Development Roadmap (Now / Next / Later)
 
-_Status: Bootstrapped 2026-12-24 (Current release tag: **v0.1.0**, `versionName = "6.0"` / `versionCode = 6`; HEAD at `4f918d9`; `SPEC-003` is in flight as a `minor_patch` for `v0.1.1`, so upcoming planned specs start at `SPEC-004`)._
+_Status: Updated 2026-12-25 (Latest release: **`v0.1.1`** at `95a7b77`, `versionName = "6.0"` / `versionCode = 6`; both Android CI and `Build and Release Android APK` succeeded. Next planned spec: **`SPEC-005`**)._
 
 ## Shipped (for context)
 
@@ -11,36 +11,44 @@ _Status: Bootstrapped 2026-12-24 (Current release tag: **v0.1.0**, `versionName 
 | `main` (`0fd3237`) | `-` | KSP updated to `2.3.6` (`googleDevtoolsKsp`) |
 | PR #3 (`95c057c`) | `SPEC-002` | ChromeOS touchpad rework, Float window mode (`WindowLayoutPolicy` / `FloatModeController`), and Host Receiver removal |
 | PR #4 (`4f918d9`) | `-` | CC BY-NC-SA 4.0 license and README updates |
+| `v0.1.1` / PR #5 (`95a7b77`) | `SPEC-003` | Stabilization & repo hygiene: `README.md` URLs/badges (`toaster42/GlidePad`), `AGENTS.md` scope & Section 2 workflow, `ROADMAP.md` bootstrap, release APK built & published |
 
 ## Minor Patches (In Flight / Out-of-Roadmap)
 
 | Target Version | Spec | Status | Theme |
 |---|---|---|---|
-| `v0.1.1` | `SPEC-003` | `shipped` | Stabilization & repo hygiene: fix `README.md` URLs/badges (`toaster42/GlidePad`), finalize `AGENTS.md` scope & Section 2 workflow, document `v0.1.x` tag vs. `versionName = "6.0"` |
+| `-` | `-` | `-` | None currently in flight |
 
-## Now (next 1-2 weeks — `SPEC-004+`)
+## Now (next 1–2 weeks — `v0.2.0` milestone, `SPEC-004+`)
 
-1. **`TBD — First post-hygiene feature spec`**
-   - Awaiting prioritization after `SPEC-003` (`v0.1.1`). Candidate areas: touchpad/gesture refinements, Bluetooth HID enhancements, Python receiver v2.3+ / packaging, or Firebase/macro sync improvements.
+1. **`SPEC-004` — Android Modernization & Deprecation Cleanup** (`shipped` — Gate 2 approved for PR)
+   - Eliminate all Kotlin/Compose deprecation warnings (`NetworkStreamManager.getDeviceLocalIp()` via `ConnectivityManager`/`LinkProperties`, `Theme.kt` edge-to-edge system bar handling paired with `MainActivity.enableEdgeToEdge()`, and `Icons.AutoMirrored.Filled.*` across `KeyboardScreen`, `MacrosScreen`, `SettingsScreen`, and `VirtualPreviewScreen`).
+   - Investigate and resolve (or cleanly document if upstream AGP 9 / Dokka 2.1 limitation) the `AndroidExtensionWrapper could not get Android Extension for project :app` Gradle warning.
+   - Preserve `AGENTS.md` `P-04` edge-to-edge window measurement invariants (do not move `WindowInsets.safeDrawing` onto the measuring `BoxWithConstraints`).
+2. **`SPEC-005` — Python Receiver Consolidation & Setup UX** *(planned)*
+   - Consolidate legacy root scripts (`glidepad_receiver.py`, `glidepad_receiver_v2_2.py`, `glidepad_benchmark_receiver.py`, `glidepad_benchmark_receiver_v1_1.py`) cleanly so `glidepad_receiver_v2_3.py` is the clear canonical receiver, update `docs/PYTHON_RECEIVERS.md`, and improve Wayland/macOS/Windows startup diagnostics.
+3. **`SPEC-006` — Touchpad, Gesture & ChromeOS Float Mode Polish** *(planned)*
+   - Refine haptic feedback, multi-finger gesture thresholds, and any real-device ChromeOS Float window edge cases.
 
-## Next (1-2 months)
+## Next (1–2 months — `v0.3.0`)
 
-- **Release alignment**: Tag and cut the next release (e.g., `v0.2.0` or `v0.1.1`) covering `SPEC-002` (ChromeOS Float mode) and subsequent `SPEC-003+` work, and reconcile Git release tag (`v0.1.0`) vs. `app/build.gradle.kts` `versionName` (`6.0`).
-- **Companion receiver polish**: Expand Wayland/macOS/Windows setup UX or packaging for `glidepad_receiver_v2_3.py`.
+- **Bluetooth HID reliability & connection UX**: Harden pairing/reconnect flows, active host switching, and clear status reporting across Bluetooth HID and Wi-Fi UDP.
+- **Cloud macros & Firebase sync hardening**: Improve offline behavior, error handling, and unit test coverage across `CloudMacrosRepository`, `PcProfilesRepository`, and `AuthManager`.
+- **Release hygiene**: Automate release notes generation from merged PRs/specs and consider aligning or documenting `versionName` (`6.0`) vs. Git release tags (`v0.x.y`).
 
 ## Later (quarter+)
 
-- **Play Store / Signing & distribution**: Finalize Google Play App Signing SHA-1 verification and release automation.
-- **Cross-host & protocol evolution**: Further latency/jitter telemetry, macro deck sharing, or transport improvements.
+- **Play Store / App Signing & distribution**: Finalize Google Play App Signing SHA-1 verification, production signing automation, and store listing readiness.
+- **Cross-host & protocol evolution**: Expanded latency/jitter telemetry, shareable macro decks, and companion receiver packaging (e.g., standalone executable / installer).
 
 ## Risks / Dependencies
 
-- **Nested repository layout**: `C:\Users\micha\Documents\Projects\GlidePad` (at `0fd3237`, behind `origin/main` by 2 commits) contains a nested clone at `C:\Users\micha\Documents\Projects\GlidePad\GlidePad` (at `4f918d9`, with uncommitted edits to `AGENTS.md`). Avoid mixing commits or `factory/` artifacts between the two trees.
-- **Android signing secrets**: Release builds (`assembleRelease`) depend on `KEYSTORE_PATH` / `STORE_PASSWORD` / `KEY_PASSWORD` and `google-services.json`.
-- **CI runner vs. local environment**: `detect_stack.ps1` uses `.\gradlew.bat :app:assembleDebug` and `.\gradlew.bat :app:testDebugUnitTest`; Python lint/integration checks (`py_compile`, `test_receiver_integration.py`) also run in `.github/workflows/ci.yml`.
+- **AGP 9 / Dokka 2.1 compatibility**: `AndroidExtensionWrapper` logs a configuration warning under the current AGP/Dokka combination; verify whether an upstream Dokka/plugin configuration fix exists without breaking `:app:assembleDebug` or `dokkaGenerateHtml`.
+- **Edge-to-edge / Float mode regression (`P-04`)**: Any changes to `Theme.kt` or `MainActivity.kt` must preserve un-padded `BoxWithConstraints` measurement and IME visibility gating (per `AGENTS.md`).
+- **Android signing secrets**: Release builds (`assembleRelease`) depend on `KEYSTORE_PATH` / `STORE_PASSWORD` / `KEY_PASSWORD` and `google-services.json` (missing locally is expected and warns only).
+- **CI vs. local verification**: Full suite covers `.\gradlew.bat :app:assembleDebug`, `.\gradlew.bat :app:testDebugUnitTest`, Python AST lint, and `test_receiver_integration.py`.
 
 ## Open Questions
 
-- Which feature or stabilization item should become `SPEC-003`?
-- Should the next tag follow `v0.x.y` (e.g., `v0.2.0`) and stay decoupled from `app/build.gradle.kts` `versionName` (`6.0`), or should they be aligned?
-- Should the uncommitted `AGENTS.md` Section 2 edits be committed on a branch, and should the outer `GlidePad` checkout be fast-forwarded/cleaned up?
+- Should `SPEC-005` delete older receiver scripts (`v2.2`, `v1.1`) outright or move them to an `archive/` folder?
+- Should `v0.2.0` stay tagged independently from `app/build.gradle.kts` `versionName = "6.0"` (recommended until Play Store alignment)?

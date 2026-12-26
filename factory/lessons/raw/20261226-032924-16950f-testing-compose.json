@@ -1,0 +1,21 @@
+{
+  "id": "L-20261226-16950f",
+  "agent_role": "factory_builder",
+  "scope": "project",
+  "category": "testing",
+  "severity": "medium",
+  "outcome": "verified_fix",
+  "symptom": "Two DEF-001 tests entered Float mode after moving edge-to-edge setup out of Theme.",
+  "root_cause": "Compose test activity no longer configured its window for edge-to-edge insets.",
+  "recommendation": "Configure the test window with the same host function as MainActivity before setting content.",
+  "tags": [
+    "compose",
+    "insets",
+    "robolectric"
+  ],
+  "created_at": "2026-12-26T03:29:24Z",
+  "verified_pattern": "createAndroidComposeRule<ComponentActivity>() and enableGlidePadEdgeToEdge() on the UI thread in Before",
+  "evidence_ref": "MainLayoutFrameUiTest DEF-001 cases went from both failing to passing with unchanged assertions, 78 of 78 tests passed.",
+  "project": ".",
+  "run_id": "RUN-20261226-001"
+}

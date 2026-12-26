@@ -1,7 +1,8 @@
 package com.example.service
 
 import android.content.Context
-import android.net.wifi.WifiManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,8 +16,14 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.SocketTimeoutException
+
+/** Selects the first assigned IPv4 address on the active Wi-Fi link, if available. */
+internal fun localWifiIpv4(addresses: List<InetAddress>?): String =
+    addresses?.firstOrNull { it is Inet4Address && !it.isLoopbackAddress && !it.isAnyLocalAddress }
+        ?.hostAddress ?: "Wi-Fi not connected"
 
 /**
  * Sealed hierarchy representing the state of a Wi-Fi connection or ping test.
@@ -642,21 +649,14 @@ class NetworkStreamManager(private val context: Context) {
      */
     fun getDeviceLocalIp(): String {
         return try {
-            val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            val ipInt = wifiManager?.connectionInfo?.ipAddress ?: 0
-            if (ipInt != 0) {
-                String.format(
-                    java.util.Locale.US,
-                    "%d.%d.%d.%d",
-                    ipInt and 0xff,
-                    ipInt shr 8 and 0xff,
-                    ipInt shr 16 and 0xff,
-                    ipInt shr 24 and 0xff
-                )
-            } else {
-                "Wi-Fi not connected"
+            val manager = context.getSystemService(ConnectivityManager::class.java)
+                ?: return localWifiIpv4(null)
+            val wifi = manager.activeNetwork?.takeIf { network ->
+                manager.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
             }
-        } catch (e: Exception) {
+            val addresses = wifi?.let { manager.getLinkProperties(it)?.linkAddresses }
+            localWifiIpv4(addresses?.map { it.address })
+        } catch (_: SecurityException) {
             "Unknown"
         }
     }
