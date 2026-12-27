@@ -1,0 +1,10 @@
+{
+    "runId":  "RUN-20261227-001",
+    "specPath":  "factory/specs/SPEC-005-python-receiver-consolidation.md",
+    "specSha256":  "f3ce86f831f598e38f0c1d7aa274dfdb472e87837765d01e155d7f7ad2fc8540",
+    "targetProject":  ".",
+    "approvedAtUtc":  "2026-12-27T15:49:37Z",
+    "approvalMode":  "standard",
+    "decisionBasis":  "human",
+    "approvedBy":  "toaster42"
+}

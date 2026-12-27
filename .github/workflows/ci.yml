@@ -31,6 +31,12 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Check receiver copies and Android payloads
+        run: python -B tools/sync_receivers.py --check
+
+      - name: Run offline receiver contract tests
+        run: python -B -m unittest discover -s tests -p test_receiver_contracts.py
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
         with:

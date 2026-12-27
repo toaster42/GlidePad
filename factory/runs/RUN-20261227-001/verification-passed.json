@@ -1,0 +1,171 @@
+{
+  "runId": "RUN-20261227-001",
+  "specPath": "factory/specs/SPEC-005-python-receiver-consolidation.md",
+  "specSha256": "f3ce86f831f598e38f0c1d7aa274dfdb472e87837765d01e155d7f7ad2fc8540",
+  "verifiedAtUtc": "2026-12-27T16:17:20.446444+00:00",
+  "scope": "SPEC-005 offline contracts, Android debug build, JVM tests and localhost UDP",
+  "deferred": [
+    "live desktop input and OS permissions"
+  ],
+  "reviewerApproved": true,
+  "qaApproved": true,
+  "commands": [
+    {
+      "name": "lint",
+      "command": "python -B tools/sync_receivers.py --check",
+      "exitCode": 0
+    },
+    {
+      "name": "test",
+      "command": "python -B -m unittest discover -s tests -p test_receiver_contracts.py",
+      "exitCode": 0
+    },
+    {
+      "name": "static",
+      "command": "python -B - (AST, unchanged benchmark, loopback, Kotlin, docs and workflow checks)",
+      "exitCode": 0
+    },
+    {
+      "name": "diff",
+      "command": "git -c core.safecrlf=false diff --check",
+      "exitCode": 0
+    },
+    {
+      "name": "android",
+      "command": ".\\gradlew.bat --no-daemon :app:assembleDebug :app:testDebugUnitTest",
+      "exitCode": 0
+    },
+    {
+      "name": "loopback",
+      "command": "python -B test_receiver_integration.py",
+      "exitCode": 0
+    }
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "status": "pass",
+      "evidence": "Standalone standard copies regenerate deterministically. Isolated launches preserve v2.2 banner and default buffer. Temporary stale copy rejected without writes."
+    },
+    {
+      "id": "AC-2",
+      "status": "pass",
+      "evidence": "Fake controllers and socket assertions cover valid messages, invalid input, button transitions, discovery routing and side-effect-free import. Three partial-keypress failures resolved by validating shortcuts before dispatch."
+    },
+    {
+      "id": "AC-3",
+      "status": "pass",
+      "evidence": "Both benchmark paths under fakes preserve flags, replies, counters, JSON, discovery, fallback and missing sibling exit. Wrapper source read models Windows UTF-8 mode."
+    },
+    {
+      "id": "AC-4",
+      "status": "pass",
+      "evidence": "Startup error and recovery cases check backend, session, bind, IP and buffer behavior. Both guides reviewed."
+    },
+    {
+      "id": "AC-5",
+      "status": "pass",
+      "evidence": "Android literal ASTs and constants match. Both payloads answered simulated ping. Kotlin outside standard literal is unchanged."
+    },
+    {
+      "id": "AC-6",
+      "status": "pass",
+      "evidence": "Eight Python files parsed with 3.8 grammar under 3.12.10. Six offline tests passed. Existing loopback CI step preserved."
+    }
+  ],
+  "testOracles": [
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_standard_scripts",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Reject temporary change in glidepad_receiver.py from 'pong' to 'wrong'",
+      "redStateEvidence": "python -B -m unittest discover -s tests -p test_receiver_contracts.py in isolated copy with stated mutation: AssertionError: Lists differ: [({'type': 'wrong', 'name': 'pc (Windows)', 'status':[111 chars]00))] != [({'type': 'pong', 'name': 'pc (Windows)', 'status': [110 chars]00))]",
+      "mutationSpotCheck": {
+        "performed": true,
+        "description": "('glidepad_receiver.py', \"'pong'\", \"'wrong'\")",
+        "killed": true
+      }
+    },
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_benchmark_sessions",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Reject temporary change in glidepad_benchmark_receiver_v1_1.py from \"packets_lost\": self.packets_lost to \"packets_lost\": 42",
+      "redStateEvidence": "python -B -m unittest discover -s tests -p test_receiver_contracts.py in isolated copy with stated mutation: AssertionError: 42 != 1",
+      "mutationSpotCheck": {
+        "performed": true,
+        "description": "('glidepad_benchmark_receiver_v1_1.py', '\"packets_lost\": self.packets_lost', '\"packets_lost\": 42')",
+        "killed": true
+      }
+    },
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_startup_errors",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Reject temporary change in glidepad_receiver_v2_3.py from already in use to unavailable",
+      "redStateEvidence": "python -B -m unittest discover -s tests -p test_receiver_contracts.py in isolated copy with stated mutation: AssertionError: 'already in use' not found in '[!] cannot bind udp port 8089: unavailable. stop the other receiver or application on this port.\\n'",
+      "mutationSpotCheck": {
+        "performed": true,
+        "description": "('glidepad_receiver_v2_3.py', 'already in use', 'unavailable')",
+        "killed": true
+      }
+    },
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_recoverable_startup",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Reject temporary change in glidepad_receiver_v2_3.py from Wayland may to Session may",
+      "redStateEvidence": "python -B -m unittest discover -s tests -p test_receiver_contracts.py in isolated copy with stated mutation: AssertionError: 'wayland' not found in '[!] session may limit input. try an x11 session if available.\\n================================================================\\n  glidepad pc receiver active (v2.3)\\n=============",
+      "mutationSpotCheck": {
+        "performed": true,
+        "description": "('glidepad_receiver_v2_3.py', 'Wayland may', 'Session may')",
+        "killed": true
+      }
+    },
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_android_payloads",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Reject temporary change in NetworkStreamManager.kt from msg.get('client_port' to msg.get('other_port'",
+      "redStateEvidence": "python -B -m unittest discover -s tests -p test_receiver_contracts.py in isolated copy with stated mutation: AssertionError: 'Modu[19370 chars]ue=\\'other_port\\'), Subscript(value=Name(id=\\'[17022 chars]=[])' != 'Modu[19370 chars]ue=\\'client_port\\'), Subscript(value=Name(id=\\[17023 chars]=[])'",
+      "mutationSpotCheck": {
+        "performed": true,
+        "description": "('NetworkStreamManager.kt', \"msg.get('client_port'\", \"msg.get('other_port'\")",
+        "killed": true
+      }
+    },
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_generator",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Reject temporary change in sync_receivers.py from if stale and args.check: to if False:",
+      "redStateEvidence": "python -B -m unittest discover -s tests -p test_receiver_contracts.py in isolated copy with stated mutation: AssertionError: 0 == 0",
+      "mutationSpotCheck": {
+        "performed": true,
+        "description": "('sync_receivers.py', 'if stale and args.check:', 'if False:')",
+        "killed": true
+      }
+    }
+  ],
+  "offlineVerifiedAtUtc": "2026-12-27T15:54:35.973086+00:00",
+  "jvm": {
+    "tests": 78,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "debugApkSha256": "3acfb3775b84260d660032f65e7460742f484b127624779855461ea0cd6ba772",
+  "udp": {
+    "host": "127.0.0.1",
+    "receiver": "mock",
+    "sent": 44,
+    "received": 44,
+    "loss": 0
+  }
+}

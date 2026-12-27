@@ -1,0 +1,67 @@
+{
+  "graph": "d8c80b160632bcf6d5d10ff63c5c091c1c037ea328b1a76edbc40c7b0f2fc2bb",
+  "approval": "82f749f859f38405a3e7c5744f4db7722cda1fe83cc32b49949f06091096a61b",
+  "completed": {
+    "tests": "Six offline tests passed and six isolated mutations detected",
+    "receiver": "Sync clean, legacy flags verified, only standard Android payload differs",
+    "guides": "Five command paths and Windows UTF-8 guidance checked. Offline CI steps added."
+  },
+  "worktree": "b8156e3b96c74e2dcda44a1cb26eb50890e2c3e7018acae8d212b18ba1375426",
+  "lintBaseline": null,
+  "t3": {
+    "engine": "native",
+    "reason": "confirmed T3 session and available tools",
+    "batch": {},
+    "checks": {
+      "review": {
+        "status": "passed",
+        "ref": "/root/review5",
+        "evidence": "Approved. Sync, diff and benchmark preservation verified. Windows wrapper requires UTF-8 on some hosts.",
+        "files": []
+      },
+      "qa": {
+        "status": "passed",
+        "ref": "/root/qa5",
+        "evidence": "Approved offline scope. All six tests passed. Live permissions, loopback and builds deferred.",
+        "files": []
+      }
+    },
+    "limit": 3,
+    "history": [
+      {
+        "task": "tests",
+        "status": "passed",
+        "ref": "/root/contracts",
+        "evidence": "Six offline tests passed and six isolated mutations detected",
+        "files": [
+          "tests/test_receiver_contracts.py"
+        ]
+      },
+      {
+        "task": "receiver",
+        "status": "passed",
+        "ref": "/root/receiver5",
+        "evidence": "Sync clean, legacy flags verified, only standard Android payload differs",
+        "files": [
+          "glidepad_receiver.py",
+          "glidepad_receiver_v2_2.py",
+          "glidepad_receiver_v2_3.py",
+          "tools/sync_receivers.py",
+          "app/src/main/java/com/example/service/NetworkStreamManager.kt"
+        ]
+      },
+      {
+        "task": "guides",
+        "status": "passed",
+        "ref": "/root/guides5",
+        "evidence": "Five command paths and Windows UTF-8 guidance checked. Offline CI steps added.",
+        "files": [
+          "README.md",
+          "docs/PYTHON_RECEIVERS.md",
+          ".github/workflows/ci.yml"
+        ]
+      }
+    ],
+    "revision": "b8156e3b96c74e2dcda44a1cb26eb50890e2c3e7018acae8d212b18ba1375426"
+  }
+}

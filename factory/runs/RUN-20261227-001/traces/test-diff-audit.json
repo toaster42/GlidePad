@@ -1,0 +1,31 @@
+{
+  "newTestFiles": [
+    "tests/test_receiver_contracts.py"
+  ],
+  "newTestFunctions": [
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_standard_scripts"
+    },
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_benchmark_sessions"
+    },
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_startup_errors"
+    },
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_recoverable_startup"
+    },
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_android_payloads"
+    },
+    {
+      "file": "tests/test_receiver_contracts.py",
+      "testName": "test_generator"
+    }
+  ]
+}
