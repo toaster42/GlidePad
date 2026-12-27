@@ -1,0 +1,66 @@
+{
+  "runId": "RUN-20261227-003",
+  "scope": "SPEC-006 batched touch follow-up",
+  "commit": "ffe6a466cbc1f2db7ccaeb1632c39e7261bd011b",
+  "verifiedAtUtc": "2026-12-27T21:25:11.666842+00:00",
+  "reviewMode": "single-agent",
+  "commands": [
+    {
+      "name": "build",
+      "command": ".\\gradlew.bat :app:assembleDebug :app:testDebugUnitTest",
+      "exitCode": 0
+    },
+    {
+      "name": "lint",
+      "command": "python -B -c \"import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8'),filename=str(p)) for p in pathlib.Path('.').glob('*.py')]\"",
+      "exitCode": 0
+    },
+    {
+      "name": "sync",
+      "command": "python -B tools/sync_receivers.py --check",
+      "exitCode": 0
+    },
+    {
+      "name": "contracts",
+      "command": "python -B -m unittest discover -s tests -p test_receiver_contracts.py",
+      "exitCode": 0
+    },
+    {
+      "name": "loopback",
+      "command": "python -X utf8 -B test_receiver_integration.py",
+      "exitCode": 0
+    },
+    {
+      "name": "diff",
+      "command": "git diff --cached --check",
+      "exitCode": 0
+    }
+  ],
+  "jvm": {
+    "passed": 89,
+    "skipped": 0,
+    "failed": 0
+  },
+  "receiverContracts": 6,
+  "udp": {
+    "sent": 44,
+    "received": 44
+  },
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "status": "pass",
+      "evidence": "40 px peak and 16 px end produce one wheel step and no click"
+    },
+    {
+      "id": "AC-2",
+      "status": "pass",
+      "evidence": "24 px peak and 5 px end still tap without scrolling"
+    },
+    {
+      "id": "AC-3",
+      "status": "pass",
+      "evidence": "25 px peak and 5 px end produce neither tap nor scroll"
+    }
+  ]
+}
