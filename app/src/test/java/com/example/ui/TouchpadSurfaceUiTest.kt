@@ -421,4 +421,48 @@ class TouchpadSurfaceUiTest {
             abs(resizedBounds.height.value - 240f) <= 1f
         )
     }
+
+    @Test
+    @Config(qualifiers = "w600dp-h600dp")
+    fun batchedScrollDoesNotClickAfterCrossingTapThreshold() {
+        checkBatchedMove(40f, 16f, listOf(-1), emptyList())
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h600dp")
+    fun batchedMoveBelowTapThresholdStillTaps() {
+        checkBatchedMove(24f, 5f, emptyList(), listOf(2))
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h600dp")
+    fun batchedMoveAtTapThresholdCancelsTapWithoutScrolling() {
+        checkBatchedMove(25f, 5f, emptyList(), emptyList())
+    }
+
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    private fun checkBatchedMove(
+        peak: Float,
+        end: Float,
+        expectedWheel: List<Int>,
+        expectedPresses: List<Int>
+    ) {
+        val trace = Trace()
+        composeTestRule.setContent {
+            TouchpadSurface(engine = trace.engine, modifier = Modifier.fillMaxSize())
+        }
+        composeTestRule.onNodeWithTag("main_touchpad_surface").performTouchInput {
+            contact(2)
+            repeat(2) { updatePointerBy(it, Offset(0f, end)) }
+            moveWithHistoryMultiPointer(
+                listOf(-50L),
+                List(2) { listOf(center + Offset(0f, (it - 1) * 20f + peak)) },
+                100L
+            )
+            up(1)
+            up(0)
+        }
+        assertEquals(expectedWheel, trace.wheel)
+        assertEquals(expectedPresses, trace.presses)
+    }
 }

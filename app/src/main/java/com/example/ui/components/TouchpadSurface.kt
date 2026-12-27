@@ -59,6 +59,7 @@ data class TouchPoint(val id: Long, val x: Float, val y: Float)
  * @param surfaceTestTag Test tag applied to the surface container for UI verification.
  */
 @Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun TouchpadSurface(
     engine: TouchpadEngine,
     modifier: Modifier = Modifier,
@@ -95,6 +96,9 @@ fun TouchpadSurface(
                                 gesture = GestureTracker(now)
                             }
                             for (change in changes) {
+                                for (sample in change.historical) {
+                                    gesture.trackContact(change.id.value, sample.position)
+                                }
                                 gesture.trackContact(change.id.value, change.position)
                             }
                             if (down.isEmpty()) {
