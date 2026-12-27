@@ -21,9 +21,9 @@ _Updated 2026-12-27. Tagged **`v0.2.0`**. [Android CI](https://github.com/toaste
 
 The [batched scroll fix](../runs/RUN-20261227-003/release-packet.md) merged in [PR #9](https://github.com/toaster42/GlidePad/pull/9). The annotated tag points to merge commit `f2c5f1e`.
 
-## Now (v0.3.0 in progress)
+## Deferred for maintenance (v0.3.0)
 
-[**SPEC-007 - Bluetooth HID reliability and host switching**](../specs/SPEC-007-bluetooth-hid-reliability.md) received Gate 1 approval for RUN-20261227-004. The Android profile now uses the session model for host handoff, timeouts and input routing. Next are paired-device refresh, recovery controls and Compose tests.
+[**SPEC-007 - Bluetooth HID reliability and host switching**](../specs/SPEC-007-bluetooth-hid-reliability.md) is [temporarily deferred](../runs/RUN-20261227-004/deferred.json) after Gate 1 approval. The Android profile now uses the session model for host handoff, timeouts and input routing. Next are paired-device refresh, recovery controls and Compose tests.
 
 ## Next (v0.3.0 backlog)
 
