@@ -1,0 +1,10 @@
+{
+    "runId":  "RUN-20261227-002",
+    "specPath":  "factory/specs/SPEC-006-gesture-thresholds-and-float-tests.md",
+    "specSha256":  "d298fb4cee5555cec80f5fd4a399e159ba66ef3bf6456fe9d779fb24e2d98a2e",
+    "targetProject":  ".",
+    "approvedAtUtc":  "2026-12-27T19:35:50Z",
+    "approvalMode":  "standard",
+    "decisionBasis":  "human",
+    "approvedBy":  "toaster42"
+}

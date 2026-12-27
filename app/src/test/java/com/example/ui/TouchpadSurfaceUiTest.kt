@@ -3,11 +3,14 @@ package com.example.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -17,12 +20,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.example.engine.TouchpadEngine
 import com.example.model.AccelerationProfile
 import com.example.model.ConnectionStatus
+import com.example.model.GestureAction
 import com.example.model.TouchpadSettings
 import com.example.ui.components.FloatModeOverlay
 import com.example.ui.components.TouchpadSurface
@@ -50,6 +55,150 @@ class TouchpadSurfaceUiTest {
         tapToClick = true,
         showPhysicalButtons = true
     )
+
+    private class Trace {
+        val presses = mutableListOf<Int>()
+        val wheel = mutableListOf<Int>()
+        val actions = mutableListOf<GestureAction>()
+        val engine = TouchpadEngine(
+            settings = TouchpadSettings(),
+            onSendMouse = { buttons, _, _, scroll ->
+                if (buttons.toInt() != 0) presses.add(buttons.toInt())
+                if (scroll != 0) wheel.add(scroll)
+            },
+            onTriggerAction = { actions.add(it) }
+        )
+    }
+
+    private fun TouchInjectionScope.contact(count: Int) {
+        repeat(count) { down(it, center + Offset(0f, (it - 1) * 20f)) }
+    }
+
+    private fun TouchInjectionScope.shift(count: Int, delta: Offset, elapsed: Long = 16L) {
+        repeat(count) { updatePointerBy(it, delta) }
+        move(elapsed)
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h600dp")
+    fun tapAndSwipeBoundariesUseEventTimeAndPixels() {
+        val trace = Trace()
+        var scale by mutableStateOf(1f)
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(scale)) {
+                TouchpadSurface(engine = trace.engine, modifier = Modifier.fillMaxSize())
+            }
+        }
+        val pad = composeTestRule.onNodeWithTag("main_touchpad_surface")
+        for (density in listOf(1f, 2f)) {
+            scale = density
+            composeTestRule.waitForIdle()
+            for ((ms, px) in listOf(349L to 24f, 350L to 24f, 351L to 24f, 349L to 25f, 349L to 26f)) {
+                trace.presses.clear()
+                pad.performTouchInput {
+                    contact(3)
+                    shift(3, Offset(px, 0f), ms)
+                    up(2); up(1); up(0)
+                }
+                val expected = if (ms == 349L && px == 24f) listOf(4) else emptyList()
+                assertEquals("density=$density, ${ms}ms, ${px}px", expected, trace.presses)
+                assertTrue(trace.actions.isEmpty())
+            }
+            for (px in listOf(79f, 80f, 81f, 50f * density)) {
+                trace.actions.clear()
+                trace.presses.clear()
+                pad.performTouchInput {
+                    contact(3)
+                    shift(3, Offset(px, 0f))
+                    up(2); up(1); up(0)
+                }
+                val expected = if (px > 80f) listOf(GestureAction.CYCLE_APPS_FORWARD) else emptyList()
+                assertEquals("density=$density, ${px}px", expected, trace.actions)
+                assertTrue(trace.presses.isEmpty())
+            }
+            trace.actions.clear()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h600dp")
+    fun reversedScrollAndEarlierCursorMotionDoNotTriggerReleaseActions() {
+        val trace = Trace()
+        composeTestRule.setContent {
+            TouchpadSurface(engine = trace.engine, modifier = Modifier.fillMaxSize())
+        }
+        val pad = composeTestRule.onNodeWithTag("main_touchpad_surface")
+        pad.performTouchInput {
+            contact(2)
+            shift(2, Offset(0f, 40f), 100)
+            shift(2, Offset(0f, -40f), 100)
+            up(1); up(0)
+        }
+        assertTrue(trace.wheel.any { it > 0 } && trace.wheel.any { it < 0 })
+        assertTrue("Unexpected click after scroll: ${trace.presses}", trace.presses.isEmpty())
+        pad.performTouchInput {
+            down(0, center)
+            moveBy(Offset(90f, 0f))
+            down(1, center + Offset(90f, 20f))
+            down(2, center + Offset(90f, 40f))
+            up(2); up(1); up(0)
+        }
+        assertTrue(trace.actions.isEmpty())
+        assertTrue(trace.presses.isEmpty())
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h600dp")
+    fun replacingMainWithFloatCancelsContactAndBothSurfacesDispatchOnce() {
+        val trace = Trace()
+        var floating by mutableStateOf(false)
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                if (floating) {
+                    Box(Modifier.size(400.dp, 300.dp)) {
+                        TouchpadSurface(
+                            engine = trace.engine,
+                            modifier = Modifier.fillMaxSize(),
+                            surfaceTestTag = "float_touchpad_surface",
+                            showGestureHints = false
+                        )
+                        FloatModeOverlay(status = ConnectionStatus.CONNECTED, onExitFloat = {})
+                    }
+                } else {
+                    TouchpadScreenContent(
+                        engine = trace.engine, settings = testSettings(),
+                        onSensitivityChange = {}, onButtonHaptic = {}
+                    )
+                }
+            }
+        }
+        for (tag in listOf("main_touchpad_surface", "float_touchpad_surface")) {
+            val pad = composeTestRule.onNodeWithTag(tag)
+            pad.performTouchInput { click() }
+            pad.performTouchInput {
+                contact(3)
+                shift(3, Offset(81f, 0f))
+                up(2)
+                advanceEventTime(30)
+                up(1)
+                advanceEventTime(30)
+                up(0)
+            }
+            assertEquals(listOf(1), trace.presses)
+            assertEquals(listOf(GestureAction.CYCLE_APPS_FORWARD), trace.actions)
+            trace.actions.clear()
+            trace.presses.clear()
+            if (!floating) {
+                pad.performTouchInput { contact(3); shift(3, Offset(81f, 0f)) }
+                floating = true
+                composeTestRule.waitForIdle()
+                composeTestRule.onNodeWithTag("float_touchpad_surface").performTouchInput {
+                    up(2); up(1); up(0)
+                }
+                assertTrue(trace.presses.isEmpty() && trace.actions.isEmpty())
+            }
+        }
+    }
 
     @Test
     @Config(qualifiers = "w600dp-h600dp")

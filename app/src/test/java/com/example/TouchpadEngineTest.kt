@@ -13,6 +13,57 @@ import org.junit.Test
 class TouchpadEngineTest {
 
     @Test
+    fun swipeRoutesOnlySupportedDirectionsOnce() {
+        val actions = mutableListOf<GestureAction>()
+        val engine = TouchpadEngine(
+            settings = TouchpadSettings(),
+            onSendMouse = { _, _, _, _ -> error("Unexpected mouse packet") },
+            onTriggerAction = { actions += it }
+        )
+        fun checkSwipe(count: Int, x: Float, y: Float, expected: GestureAction?) {
+            actions.clear()
+            engine.handleSwipe(count, x, y)
+            assertEquals("Swipe $count ($x, $y)", listOfNotNull(expected), actions)
+        }
+        checkSwipe(3, -81f, 0f, GestureAction.CYCLE_APPS_BACKWARD)
+        checkSwipe(3, 81f, 0f, GestureAction.CYCLE_APPS_FORWARD)
+        checkSwipe(3, 0f, -81f, GestureAction.TASK_VIEW)
+        checkSwipe(3, 0f, 81f, GestureAction.SHOW_DESKTOP)
+        checkSwipe(3, 60f, 60f, GestureAction.SHOW_DESKTOP)
+        checkSwipe(4, -81f, 0f, GestureAction.SWITCH_DESKTOP_LEFT)
+        checkSwipe(4, 81f, 0f, GestureAction.SWITCH_DESKTOP_RIGHT)
+        checkSwipe(4, 0f, 81f, null)
+        checkSwipe(4, 0f, -81f, null)
+        checkSwipe(4, 60f, 60f, null)
+        checkSwipe(5, 81f, 0f, null)
+        engine.updateSettings(TouchpadSettings(gestures = mapOf(
+            GestureType.THREE_FINGER_SWIPE_UP to GestureAction.NONE
+        )))
+        checkSwipe(3, 0f, -81f, null)
+        checkSwipe(3, 0f, 81f, null)
+    }
+
+    @Test
+    fun enabledTapsEmitPressReleasePairsAndDisabledTapsStaySilent() {
+        val buttons = mutableListOf<Int>()
+        val engine = TouchpadEngine(
+            settings = TouchpadSettings(),
+            onSendMouse = { mask, _, _, _ -> buttons += mask.toInt() },
+            onTriggerAction = { error("Unexpected desktop action: $it") }
+        )
+        engine.handleOneFingerTap()
+        engine.handleTwoFingerTap()
+        engine.handleThreeFingerTap()
+        assertEquals(listOf(1, 0, 2, 0, 4, 0), buttons)
+
+        buttons.clear()
+        engine.updateSettings(TouchpadSettings(tapToClick = false, twoFingerRightClick = false))
+        engine.handleOneFingerTap()
+        engine.handleTwoFingerTap()
+        assertTrue(buttons.isEmpty())
+    }
+
+    @Test
     fun testLinearAccelerationDirectOutput() {
         var sentDx = 0
         var sentDy = 0

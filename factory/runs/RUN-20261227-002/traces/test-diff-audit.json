@@ -1,0 +1,39 @@
+{
+  "newTestFiles": [
+    "app/src/test/java/com/example/HapticFeedbackHelperTest.kt"
+  ],
+  "newTestFunctions": [
+    {
+      "file": "app/src/test/java/com/example/HapticFeedbackHelperTest.kt",
+      "testName": "mappedSwipeRequestsOneDoubleClickUnlessOffOrHardwareUnavailable"
+    },
+    {
+      "file": "app/src/test/java/com/example/TouchpadEngineTest.kt",
+      "testName": "swipeRoutesOnlySupportedDirectionsOnce"
+    },
+    {
+      "file": "app/src/test/java/com/example/TouchpadEngineTest.kt",
+      "testName": "enabledTapsEmitPressReleasePairsAndDisabledTapsStaySilent"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/MainLayoutFrameUiTest.kt",
+      "testName": "resizeAcrossFloatBoundariesAndKeyboardOverrides"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/MainLayoutFrameUiTest.kt",
+      "testName": "dismissingImeAppliesLatestSmallWindowSize"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/TouchpadSurfaceUiTest.kt",
+      "testName": "tapAndSwipeBoundariesUseEventTimeAndPixels"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/TouchpadSurfaceUiTest.kt",
+      "testName": "reversedScrollAndEarlierCursorMotionDoNotTriggerReleaseActions"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/TouchpadSurfaceUiTest.kt",
+      "testName": "replacingMainWithFloatCancelsContactAndBothSurfacesDispatchOnce"
+    }
+  ]
+}

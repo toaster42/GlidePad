@@ -1,0 +1,121 @@
+{
+  "waves": [
+    {
+      "tasks": [
+        {
+          "id": "surface",
+          "title": "Synthetic gesture tests, parent integrates recognizer and docs",
+          "instructions": "Synthetic gesture tests, parent integrates recognizer and docs",
+          "context": {
+            "specSha256": "d298fb4cee5555cec80f5fd4a399e159ba66ef3bf6456fe9d779fb24e2d98a2e",
+            "exclusions": [
+              "No device access, network or P-04 changes"
+            ],
+            "contracts": [
+              {
+                "path": "AGENTS.md",
+                "sha256": "c2077e356361c9dcf15364a6714ccc3b0b28e60daf26a5b801b0dc0daa54bd67"
+              }
+            ],
+            "decisions": [],
+            "lessons": [
+              {
+                "path": "factory/lessons/raw/20261226-032924-16950f-testing-compose.json",
+                "sha256": "fe86e07b68a19cb5111a839fa74fa22985fc1b96a40bd6e5861fb28c28bc3bf0"
+              }
+            ],
+            "terminology": []
+          },
+          "acceptance_criteria": [
+            "AC-1",
+            "AC-2",
+            "AC-4",
+            "AC-6"
+          ],
+          "owned_paths": [
+            "app/src/test/java/com/example/ui/TouchpadSurfaceUiTest.kt",
+            "app/src/main/java/com/example/ui/components/TouchpadSurface.kt",
+            "app/src/main/java/com/example/engine/GestureTracker.kt",
+            "README.md"
+          ]
+        },
+        {
+          "id": "window",
+          "title": "Compose resize matrix and P-04",
+          "instructions": "Compose resize matrix and P-04",
+          "context": {
+            "specSha256": "d298fb4cee5555cec80f5fd4a399e159ba66ef3bf6456fe9d779fb24e2d98a2e",
+            "exclusions": [
+              "No device access, network or P-04 changes"
+            ],
+            "contracts": [
+              {
+                "path": "AGENTS.md",
+                "sha256": "c2077e356361c9dcf15364a6714ccc3b0b28e60daf26a5b801b0dc0daa54bd67"
+              }
+            ],
+            "decisions": [],
+            "lessons": [
+              {
+                "path": "factory/lessons/raw/20261226-032924-16950f-testing-compose.json",
+                "sha256": "fe86e07b68a19cb5111a839fa74fa22985fc1b96a40bd6e5861fb28c28bc3bf0"
+              }
+            ],
+            "terminology": []
+          },
+          "acceptance_criteria": [
+            "AC-4",
+            "AC-5"
+          ],
+          "owned_paths": [
+            "app/src/test/java/com/example/ui/MainLayoutFrameUiTest.kt"
+          ]
+        },
+        {
+          "id": "actions",
+          "title": "Gesture engine and haptic coverage",
+          "instructions": "Gesture engine and haptic coverage",
+          "context": {
+            "specSha256": "d298fb4cee5555cec80f5fd4a399e159ba66ef3bf6456fe9d779fb24e2d98a2e",
+            "exclusions": [
+              "No device access, network or P-04 changes"
+            ],
+            "contracts": [
+              {
+                "path": "AGENTS.md",
+                "sha256": "c2077e356361c9dcf15364a6714ccc3b0b28e60daf26a5b801b0dc0daa54bd67"
+              }
+            ],
+            "decisions": [],
+            "lessons": [
+              {
+                "path": "factory/lessons/raw/20261226-032924-16950f-testing-compose.json",
+                "sha256": "fe86e07b68a19cb5111a839fa74fa22985fc1b96a40bd6e5861fb28c28bc3bf0"
+              }
+            ],
+            "terminology": []
+          },
+          "acceptance_criteria": [
+            "AC-3"
+          ],
+          "owned_paths": [
+            "app/src/test/java/com/example/TouchpadEngineTest.kt",
+            "app/src/test/java/com/example/HapticFeedbackHelperTest.kt",
+            "app/src/main/java/com/example/service/HapticFeedbackHelper.kt",
+            "app/src/main/java/com/example/MainViewModel.kt"
+          ]
+        }
+      ]
+    }
+  ],
+  "stack_profile": {
+    "host_hint": "t3_code",
+    "languages": [
+      "android",
+      "kotlin",
+      "python"
+    ],
+    "build_cmd": ".\\gradlew.bat --no-daemon :app:assembleDebug :app:testDebugUnitTest",
+    "lint_cmd": "python -B tools/sync_receivers.py --check"
+  }
+}

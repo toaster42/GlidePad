@@ -1,0 +1,4 @@
+{
+  "reversedScrollAndEarlierCursorMotionDoNotTriggerReleaseActions": "java.lang.AssertionError: Unexpected click after scroll: [2]",
+  "tapAndSwipeBoundariesUseEventTimeAndPixels": "java.lang.AssertionError: density=1.0, 350ms, 24.0px expected:<[]> but was:<[4]>"
+}

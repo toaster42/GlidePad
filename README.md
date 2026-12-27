@@ -128,12 +128,16 @@ On Windows, check the Private network firewall rule if a running receiver is unr
 
 ### 3. ChromeOS & Float Window Mode
 
+The main and floating touchpads use the same gesture rules. A tap must end before 350 ms, with each finger staying less than 25 pixels from its starting point. Scrolling away and back won't trigger a tap if a finger crossed that limit.
+
+For a swipe, move three fingers together more than 80 pixels in any cardinal direction, or four fingers horizontally. Only movement with the same group of fingers counts toward the swipe. Earlier cursor movement and scrolling don't count. Lift the last finger to trigger the mapped action once. Changing surfaces mid-gesture cancels the pending action.
+
 On Chromebooks and Android desktop-windowing devices, GlidePad adapts automatically to your window size:
 
 - **Desktop Controller Layout**: On expanded windows (`width >= 600dp`), the UI switches to a left-aligned Material 3 `NavigationRail`, and the touchpad dynamically fills all available space with no width cap.
 - **Float Window Mode**:
   - Float GlidePad with ChromeOS **`Search + Z`** (or the window caption menu) or resize it to a compact window (`(height < 480dp && width < 600dp) || min(width, height) < 320dp`, down to `240dp × 180dp`), and GlidePad automatically switches to a full-window touchpad with only a connection status dot and exit button overlay.
-  - Toggle Float mode manually anytime from the Touchpad quick-controls bar or by pressing **`F`**, and exit via the overlay button or **`Esc`** (your active screen is preserved underneath).
+  - Toggle Float mode from the Touchpad quick-controls bar or by pressing **`F`**. Exit via the overlay button or **`Esc`** to return to your active screen. A manual choice persists until a resize crosses the automatic Float boundary. Opening the on-screen keyboard pauses size updates until it closes.
   - Keyboard shortcuts: `1`–`5` switch tabs (Touchpad, Keyboard, Quick Macros, Live Preview, Settings), `F` toggles Float mode, and `Esc` closes dialogs, exits Float mode, or returns to Touchpad.
 
 *See the [ChromeOS Integration Guide](docs/CHROMEOS_GUIDE.md) for full window thresholds and shortcut details.*
