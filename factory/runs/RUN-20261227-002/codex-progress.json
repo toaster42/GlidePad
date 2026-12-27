@@ -1,0 +1,65 @@
+{
+  "graph": "475496188fd94decfd8e63052138d963d4382633ced7a5bdc166cdf731938b88",
+  "approval": "caca2e668ca290eaa21c9e633b3ddf735257333811d54b42f5de66b0b0388ec8",
+  "completed": {
+    "surface": "Synthetic boundary and reversal failures reproduced, fixed and verified. README updated.",
+    "window": "Continuous resize and IME dismissal tests passed and caught altered cutoff",
+    "actions": "Swipe, tap and haptic tests passed and detected broken guards and diagonal routing"
+  },
+  "worktree": "1706c4da4095a1f77a15c5426522c0d755e8d5c9b609512921035f7717882969",
+  "lintBaseline": null,
+  "t3": {
+    "engine": "native",
+    "reason": "confirmed T3 session and available tools",
+    "batch": {},
+    "checks": {
+      "review": {
+        "status": "passed",
+        "ref": "/root/review6",
+        "evidence": "Approved gesture timing, precedence, cancellation and P-04.",
+        "files": []
+      },
+      "qa": {
+        "status": "passed",
+        "ref": "/root/qa6",
+        "evidence": "Approved 86 JVM tests, eight regression checks and local scope.",
+        "files": []
+      }
+    },
+    "limit": 3,
+    "history": [
+      {
+        "task": "surface",
+        "status": "passed",
+        "ref": "/root/touch6",
+        "evidence": "Synthetic boundary and reversal failures reproduced, fixed and verified. README updated.",
+        "files": [
+          "app/src/test/java/com/example/ui/TouchpadSurfaceUiTest.kt",
+          "app/src/main/java/com/example/ui/components/TouchpadSurface.kt",
+          "app/src/main/java/com/example/engine/GestureTracker.kt",
+          "README.md"
+        ]
+      },
+      {
+        "task": "window",
+        "status": "passed",
+        "ref": "/root/window6",
+        "evidence": "Continuous resize and IME dismissal tests passed and caught altered cutoff",
+        "files": [
+          "app/src/test/java/com/example/ui/MainLayoutFrameUiTest.kt"
+        ]
+      },
+      {
+        "task": "actions",
+        "status": "passed",
+        "ref": "/root/action6",
+        "evidence": "Swipe, tap and haptic tests passed and detected broken guards and diagonal routing",
+        "files": [
+          "app/src/test/java/com/example/TouchpadEngineTest.kt",
+          "app/src/test/java/com/example/HapticFeedbackHelperTest.kt"
+        ]
+      }
+    ],
+    "revision": "1706c4da4095a1f77a15c5426522c0d755e8d5c9b609512921035f7717882969"
+  }
+}

@@ -460,6 +460,128 @@ class MainLayoutFrameUiTest {
         composeTestRule.onNodeWithTag("desktop_navigation_rail").assertIsDisplayed()
     }
 
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    @Config(qualifiers = "w1024dp-h800dp-mdpi")
+    fun resizeAcrossFloatBoundariesAndKeyboardOverrides() {
+        val viewModel = MainViewModel(ApplicationProvider.getApplicationContext<Application>())
+        viewModel.selectScreen(AppScreen.KEYBOARD)
+        var size by mutableStateOf(600.dp to 480.dp)
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                Box(Modifier.size(size.first, size.second)) {
+                    MainAppContent(viewModel)
+                }
+            }
+        }
+
+        fun expect(mode: LayoutMode) {
+            composeTestRule.waitForIdle()
+            assertEquals("Float at $size", mode == LayoutMode.FLOAT, viewModel.isFloatMode.value)
+            assertEquals(AppScreen.KEYBOARD, viewModel.currentScreen.value)
+            fun visible(tag: String, expected: Boolean) {
+                val node = composeTestRule.onNodeWithTag(tag)
+                if (expected) node.assertIsDisplayed() else node.assertDoesNotExist()
+            }
+            visible("desktop_navigation_rail", mode == LayoutMode.EXPANDED)
+            visible("bottom_nav_bar", mode == LayoutMode.COMPACT)
+            visible("float_touchpad_surface", mode == LayoutMode.FLOAT)
+            visible("text_input_field", mode != LayoutMode.FLOAT)
+            if (mode == LayoutMode.FLOAT) {
+                val bounds = composeTestRule.onNodeWithTag("float_touchpad_surface").getUnclippedBoundsInRoot()
+                assertEquals(size.first.value, bounds.width.value, 1f)
+                assertEquals(size.second.value, bounds.height.value, 1f)
+            }
+        }
+
+        fun resize(width: Int, height: Int, mode: LayoutMode) {
+            size = width.dp to height.dp
+            expect(mode)
+        }
+
+        fun shortcut(key: Key, ctrl: Boolean = false) {
+            val root = composeTestRule.onAllNodes(isFocusable()).onFirst()
+            root.requestFocus()
+            composeTestRule.waitForIdle()
+            root.performKeyInput {
+                if (ctrl) keyDown(Key.CtrlLeft)
+                pressKey(key)
+                if (ctrl) keyUp(Key.CtrlLeft)
+            }
+        }
+
+        expect(LayoutMode.EXPANDED)
+        resize(599, 480, LayoutMode.COMPACT)
+        resize(599, 479, LayoutMode.FLOAT)
+        resize(600, 479, LayoutMode.EXPANDED)
+        resize(900, 320, LayoutMode.EXPANDED)
+        resize(900, 319, LayoutMode.FLOAT)
+        resize(900, 320, LayoutMode.EXPANDED)
+        resize(320, 700, LayoutMode.COMPACT)
+        resize(319, 700, LayoutMode.FLOAT)
+        resize(320, 700, LayoutMode.COMPACT)
+
+        resize(400, 300, LayoutMode.FLOAT)
+        shortcut(Key.Escape)
+        expect(LayoutMode.COMPACT)
+        resize(390, 290, LayoutMode.COMPACT)
+        resize(700, 500, LayoutMode.EXPANDED)
+        resize(400, 300, LayoutMode.FLOAT)
+
+        resize(800, 600, LayoutMode.EXPANDED)
+        shortcut(Key.F, ctrl = true)
+        expect(LayoutMode.EXPANDED)
+        shortcut(Key.F)
+        expect(LayoutMode.FLOAT)
+        resize(700, 500, LayoutMode.FLOAT)
+        resize(400, 300, LayoutMode.FLOAT)
+        resize(800, 600, LayoutMode.EXPANDED)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h731dp")
+    fun dismissingImeAppliesLatestSmallWindowSize() {
+        val viewModel = MainViewModel(ApplicationProvider.getApplicationContext<Application>())
+        viewModel.selectScreen(AppScreen.KEYBOARD)
+        var height by mutableStateOf(731.dp)
+        lateinit var host: View
+        var imeHeight = 0
+        composeTestRule.setContent {
+            host = LocalView.current
+            imeHeight = with(LocalDensity.current) { 340.dp.roundToPx() }
+            MyApplicationTheme {
+                Box(Modifier.size(411.dp, height)) { MainAppContent(viewModel) }
+            }
+        }
+
+        fun dispatchIme(bottom: Int) {
+            composeTestRule.runOnUiThread {
+                val insets = WindowInsetsCompat.Builder()
+                    .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, bottom))
+                    .build()
+                ViewCompat.dispatchApplyWindowInsets(host.rootView, insets)
+            }
+            composeTestRule.waitForIdle()
+        }
+
+        composeTestRule.onNodeWithTag("text_input_field").assertIsDisplayed()
+        dispatchIme(imeHeight)
+        for (newHeight in listOf(391.dp, 470.dp)) {
+            height = newHeight
+            composeTestRule.waitForIdle()
+            assertFalse(viewModel.isFloatMode.value)
+            composeTestRule.onNodeWithTag("text_input_field").assertExists()
+            composeTestRule.onNodeWithTag("float_touchpad_surface").assertDoesNotExist()
+        }
+        // Only the inset changes here. The last resize must be applied on dismissal.
+        dispatchIme(0)
+        assertTrue(viewModel.isFloatMode.value)
+        composeTestRule.onNodeWithTag("float_touchpad_surface").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("text_input_field").assertDoesNotExist()
+        height = 731.dp
+        composeTestRule.onNodeWithTag("text_input_field").assertIsDisplayed()
+    }
+
     @Test
     @Config(qualifiers = "w891dp-h411dp")
     fun `DEF-001 landscape phone with safeDrawing system bar insets stays EXPANDED and does not trigger FLOAT`() {

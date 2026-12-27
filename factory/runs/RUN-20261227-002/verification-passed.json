@@ -1,0 +1,134 @@
+{
+  "runId": "RUN-20261227-002",
+  "specPath": "factory/specs/SPEC-006-gesture-thresholds-and-float-tests.md",
+  "specSha256": "d298fb4cee5555cec80f5fd4a399e159ba66ef3bf6456fe9d779fb24e2d98a2e",
+  "verifiedAtUtc": "2026-12-27T19:42:25.552484+00:00",
+  "reviewerApproved": true,
+  "qaApproved": true,
+  "commands": [
+    {
+      "name": "targeted",
+      "command": ".\\gradlew.bat --no-daemon :app:testDebugUnitTest --tests \"*TouchpadSurfaceUiTest\" --tests \"*MainLayoutFrameUiTest\" --tests \"*TouchpadEngineTest\" --tests \"*HapticFeedbackHelperTest\"",
+      "exitCode": 0
+    },
+    {
+      "name": "build",
+      "command": ".\\gradlew.bat --no-daemon :app:assembleDebug :app:testDebugUnitTest",
+      "exitCode": 0
+    },
+    {
+      "name": "lint",
+      "command": "python -B tools/sync_receivers.py --check",
+      "exitCode": 0
+    },
+    {
+      "name": "contracts",
+      "command": "python -B -m unittest discover -s tests -p test_receiver_contracts.py",
+      "exitCode": 0
+    },
+    {
+      "name": "diff",
+      "command": "git diff --check",
+      "exitCode": 0
+    }
+  ],
+  "testOracles": [
+    {
+      "file": "app/src/test/java/com/example/HapticFeedbackHelperTest.kt",
+      "testName": "mappedSwipeRequestsOneDoubleClickUnlessOffOrHardwareUnavailable",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Removing OFF guard emits vibration",
+      "redStateEvidence": ".\\gradlew.bat --no-daemon :app:testDebugUnitTest --tests \"*TouchpadSurfaceUiTest\" --tests \"*MainLayoutFrameUiTest\" --tests \"*TouchpadEngineTest\" --tests \"*HapticFeedbackHelperTest\" on temporary mutated copy targeted Gradle run: java.lang.AssertionError"
+    },
+    {
+      "file": "app/src/test/java/com/example/TouchpadEngineTest.kt",
+      "testName": "swipeRoutesOnlySupportedDirectionsOnce",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Horizontal tie-break misroutes diagonal swipe",
+      "redStateEvidence": ".\\gradlew.bat --no-daemon :app:testDebugUnitTest --tests \"*TouchpadSurfaceUiTest\" --tests \"*MainLayoutFrameUiTest\" --tests \"*TouchpadEngineTest\" --tests \"*HapticFeedbackHelperTest\" on temporary mutated copy targeted Gradle run: java.lang.AssertionError: Swipe 3 (60.0, 60.0) expected:<[SHOW_DESKTOP]> but was:<[CYCLE_APPS_FORWARD]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/TouchpadEngineTest.kt",
+      "testName": "enabledTapsEmitPressReleasePairsAndDisabledTapsStaySilent",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Removing tapToClick guard sends disabled tap",
+      "redStateEvidence": ".\\gradlew.bat --no-daemon :app:testDebugUnitTest --tests \"*TouchpadSurfaceUiTest\" --tests \"*MainLayoutFrameUiTest\" --tests \"*TouchpadEngineTest\" --tests \"*HapticFeedbackHelperTest\" on temporary mutated copy targeted Gradle run: java.lang.AssertionError"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/MainLayoutFrameUiTest.kt",
+      "testName": "resizeAcrossFloatBoundariesAndKeyboardOverrides",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "470 dp cutoff misses 599x479 Float entry",
+      "redStateEvidence": ".\\gradlew.bat --no-daemon :app:testDebugUnitTest --tests \"*TouchpadSurfaceUiTest\" --tests \"*MainLayoutFrameUiTest\" --tests \"*TouchpadEngineTest\" --tests \"*HapticFeedbackHelperTest\" on temporary mutated copy targeted Gradle run: java.lang.AssertionError: Float at (599.0.dp, 479.0.dp) expected:<true> but was:<false>"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/MainLayoutFrameUiTest.kt",
+      "testName": "dismissingImeAppliesLatestSmallWindowSize",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "470 dp cutoff misses IME dismissal at 411x470",
+      "redStateEvidence": ".\\gradlew.bat --no-daemon :app:testDebugUnitTest --tests \"*TouchpadSurfaceUiTest\" --tests \"*MainLayoutFrameUiTest\" --tests \"*TouchpadEngineTest\" --tests \"*HapticFeedbackHelperTest\" on temporary mutated copy targeted Gradle run: java.lang.AssertionError"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/TouchpadSurfaceUiTest.kt",
+      "testName": "tapAndSwipeBoundariesUseEventTimeAndPixels",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "350 ms must not tap",
+      "redStateEvidence": ".\\gradlew.bat --no-daemon :app:testDebugUnitTest --tests \"*TouchpadSurfaceUiTest\" --tests \"*MainLayoutFrameUiTest\" --tests \"*TouchpadEngineTest\" --tests \"*HapticFeedbackHelperTest\" on baseline targeted Gradle run: java.lang.AssertionError: density=1.0, 350ms, 24.0px expected:<[]> but was:<[4]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/TouchpadSurfaceUiTest.kt",
+      "testName": "reversedScrollAndEarlierCursorMotionDoNotTriggerReleaseActions",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Reversed scroll must not click",
+      "redStateEvidence": ".\\gradlew.bat --no-daemon :app:testDebugUnitTest --tests \"*TouchpadSurfaceUiTest\" --tests \"*MainLayoutFrameUiTest\" --tests \"*TouchpadEngineTest\" --tests \"*HapticFeedbackHelperTest\" on baseline targeted Gradle run: java.lang.AssertionError: Unexpected click after scroll: [2]"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/TouchpadSurfaceUiTest.kt",
+      "testName": "replacingMainWithFloatCancelsContactAndBothSurfacesDispatchOnce",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "negativeCase": "Threshold changed to 81 px suppresses valid staggered swipe",
+      "redStateEvidence": ".\\gradlew.bat --no-daemon :app:testDebugUnitTest --tests \"*TouchpadSurfaceUiTest\" --tests \"*MainLayoutFrameUiTest\" --tests \"*TouchpadEngineTest\" --tests \"*HapticFeedbackHelperTest\" on temporary mutated copy targeted Gradle run: java.lang.AssertionError: expected:<[CYCLE_APPS_FORWARD]> but was:<[]>"
+    }
+  ],
+  "jvmPassed": 86,
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "status": "pass",
+      "evidence": "Compose injected time and distance boundaries at 1x and 2x passed."
+    },
+    {
+      "id": "AC-2",
+      "status": "pass",
+      "evidence": "Reversed scroll, previous cursor motion, staggered lift and replacement cancellation passed."
+    },
+    {
+      "id": "AC-3",
+      "status": "pass",
+      "evidence": "Direction, tie, settings, press/release and recording vibrator assertions passed."
+    },
+    {
+      "id": "AC-4",
+      "status": "pass",
+      "evidence": "Both surfaces and resize/shortcut matrix passed."
+    },
+    {
+      "id": "AC-5",
+      "status": "pass",
+      "evidence": "DEF-001 and IME dismissal at 470 dp passed. Window and inset code unchanged."
+    },
+    {
+      "id": "AC-6",
+      "status": "pass",
+      "evidence": "README updated. Local JVM evidence only. No device observations."
+    }
+  ]
+}

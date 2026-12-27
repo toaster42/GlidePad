@@ -29,13 +29,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.engine.GestureTracker
 import com.example.engine.TouchpadEngine
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.SurfaceDark700
 import com.example.ui.theme.SurfaceDark800
 import com.example.ui.theme.SurfaceDark900
 import com.example.ui.theme.TextMuted
-import kotlin.math.sqrt
 
 /**
  * Transient contact point tracked on the multitouch surface for visual finger tracking indicators.
@@ -75,96 +75,44 @@ fun TouchpadSurface(
             .border(1.5.dp, SurfaceDark700, RoundedCornerShape(20.dp))
             .testTag(surfaceTestTag)
             .pointerInput(engine) {
-                awaitPointerEventScope {
-                    var lastMoveTime = System.currentTimeMillis()
-                    var gestureTotalDx = 0f
-                    var gestureTotalDy = 0f
-                    var maxFingerCount = 0
-                    var touchStartTime = 0L
+                try {
+                    awaitPointerEventScope {
+                        var gesture: GestureTracker? = null
+                        while (true) {
+                            val changes = awaitPointerEvent().changes
+                            val down = changes.filter { it.pressed }
+                            activePointers.clear()
+                            down.forEach { activePointers.add(TouchPoint(it.id.value, it.position.x, it.position.y)) }
 
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val pointers = event.changes
-                        val now = System.currentTimeMillis()
-
-                        // Update active pointer positions for rendering visual rings
-                        activePointers.clear()
-                        pointers.forEach { p ->
-                            if (p.pressed) {
-                                activePointers.add(TouchPoint(p.id.value, p.position.x, p.position.y))
+                            // A cancelled Compose stream can end with consumed up events.
+                            if (changes.any { it.isConsumed }) {
+                                gesture = null
+                                continue
                             }
-                        }
-
-                        val downPointers = pointers.filter { it.pressed }
-
-                        if (downPointers.size > maxFingerCount) {
-                            maxFingerCount = downPointers.size
-                        }
-
-                        if (downPointers.isEmpty()) {
-                            // All fingers lifted: evaluate gestures
-                            val duration = now - touchStartTime
-                            val totalMoveDistance = sqrt(gestureTotalDx * gestureTotalDx + gestureTotalDy * gestureTotalDy)
-
-                            if (duration < 350 && totalMoveDistance < 25f) {
-                                // Taps
-                                when (maxFingerCount) {
-                                    1 -> engine.handleOneFingerTap()
-                                    2 -> engine.handleTwoFingerTap()
-                                    3 -> engine.handleThreeFingerTap()
-                                    4 -> engine.handleFourFingerTap()
-                                }
-                            } else if (maxFingerCount >= 3 && totalMoveDistance > 80f) {
-                                // 3 or 4 finger Swipes
-                                engine.handleSwipe(maxFingerCount, gestureTotalDx, gestureTotalDy)
+                            val now = changes.first().uptimeMillis
+                            if (gesture == null) {
+                                if (down.isEmpty() || changes.any { it.previousPressed }) continue
+                                gesture = GestureTracker(now)
+                            }
+                            for (change in changes) {
+                                gesture.trackContact(change.id.value, change.position)
+                            }
+                            if (down.isEmpty()) {
+                                gesture.finish(now, engine)
+                                gesture = null
+                                continue
                             }
 
-                            maxFingerCount = 0
-                            gestureTotalDx = 0f
-                            gestureTotalDy = 0f
-                            touchStartTime = 0L
-                        } else {
-                            if (touchStartTime == 0L) {
-                                touchStartTime = now
-                                lastMoveTime = now
-                            }
-
-                            val deltaTimeMs = (now - lastMoveTime).coerceAtLeast(1)
-
-                            when (downPointers.size) {
-                                1 -> {
-                                    // 1-finger movement: Accelerated mouse cursor
-                                    val change = downPointers[0]
-                                    val dx = change.positionChange().x
-                                    val dy = change.positionChange().y
-                                    gestureTotalDx += dx
-                                    gestureTotalDy += dy
-
-                                    engine.processPointerMove(dx, dy, deltaTimeMs)
-                                    change.consume()
-                                }
-                                2 -> {
-                                    // 2-finger movement: Smooth scrolling
-                                    val avgDy = (downPointers[0].positionChange().y + downPointers[1].positionChange().y) / 2f
-                                    val avgDx = (downPointers[0].positionChange().x + downPointers[1].positionChange().x) / 2f
-                                    gestureTotalDx += avgDx
-                                    gestureTotalDy += avgDy
-
-                                    engine.processScroll(avgDy, avgDx)
-                                    downPointers.forEach { it.consume() }
-                                }
-                                else -> {
-                                    // 3 or 4 fingers tracking for swipe gesture
-                                    val avgDy = downPointers.map { it.positionChange().y }.average().toFloat()
-                                    val avgDx = downPointers.map { it.positionChange().x }.average().toFloat()
-                                    gestureTotalDx += avgDx
-                                    gestureTotalDy += avgDy
-                                    downPointers.forEach { it.consume() }
-                                }
-                            }
-                            lastMoveTime = now
+                            var movement = Offset.Zero
+                            for (pointer in down) movement += pointer.positionChange()
+                            val average = movement / down.size.toFloat()
+                            val changed = changes.any { it.pressed != it.previousPressed }
+                            gesture.move(now, down.size, changed, average, engine)
+                            down.forEach { it.consume() }
                         }
                     }
+                } finally {
+                    activePointers.clear()
                 }
             }
     ) {

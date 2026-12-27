@@ -1,0 +1,10 @@
+{
+  "mappedSwipeRequestsOneDoubleClickUnlessOffOrHardwareUnavailable": "java.lang.AssertionError",
+  "enabledTapsEmitPressReleasePairsAndDisabledTapsStaySilent": "java.lang.AssertionError",
+  "swipeRoutesOnlySupportedDirectionsOnce": "java.lang.AssertionError: Swipe 3 (60.0, 60.0) expected:<[SHOW_DESKTOP]> but was:<[CYCLE_APPS_FORWARD]>",
+  "dismissingImeAppliesLatestSmallWindowSize": "java.lang.AssertionError",
+  "resizeAcrossFloatBoundariesAndKeyboardOverrides": "java.lang.AssertionError: Float at (599.0.dp, 479.0.dp) expected:<true> but was:<false>",
+  "reversedScrollAndEarlierCursorMotionDoNotTriggerReleaseActions": "java.lang.AssertionError: Unexpected click after scroll: [2]",
+  "tapAndSwipeBoundariesUseEventTimeAndPixels": "java.lang.AssertionError: density=1.0, 350ms, 24.0px expected:<[]> but was:<[4]>",
+  "replacingMainWithFloatCancelsContactAndBothSurfacesDispatchOnce": "java.lang.AssertionError: expected:<[CYCLE_APPS_FORWARD]> but was:<[]>"
+}

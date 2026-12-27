@@ -1,6 +1,6 @@
 # GlidePad Development Roadmap (Now / Next / Later)
 
-_Status: Updated 2026-12-27 (Latest release: **`v0.1.1`** at `95a7b77`, `versionName = "6.0"` / `versionCode = 6`; both Android CI and `Build and Release Android APK` succeeded. Next planned spec: **`SPEC-006`**)._
+_Status: Updated 2026-12-27 (Latest release: **`v0.1.1`** at `95a7b77`, `versionName = "6.0"` / `versionCode = 6`; both Android CI and `Build and Release Android APK` succeeded. **`SPEC-006`** approved for PR)._
 
 ## Shipped (for context)
 
@@ -27,7 +27,7 @@ _Status: Updated 2026-12-27 (Latest release: **`v0.1.1`** at `95a7b77`, `version
    - Preserve `AGENTS.md` `P-04` edge-to-edge window measurement invariants (do not move `WindowInsets.safeDrawing` onto the measuring `BoxWithConstraints`).
 2. **[`SPEC-005` — Python Receiver Consolidation & Setup UX](../specs/SPEC-005-python-receiver-consolidation.md)** *(Gate 2 approved for PR, merge pending)*
    - Consolidate legacy root scripts (`glidepad_receiver.py`, `glidepad_receiver_v2_2.py`, `glidepad_benchmark_receiver.py`, `glidepad_benchmark_receiver_v1_1.py`) cleanly so `glidepad_receiver_v2_3.py` is the clear canonical receiver, update `docs/PYTHON_RECEIVERS.md`, and improve Wayland/macOS/Windows startup diagnostics.
-3. **`SPEC-006` — Touchpad, Gesture & ChromeOS Float Mode Polish** *(planned)*
+3. **[`SPEC-006` — Touchpad, Gesture & ChromeOS Float Mode Polish](../specs/SPEC-006-gesture-thresholds-and-float-tests.md)** *(Gate 2 approved for PR, merge pending)*
    - Refine haptic feedback, multi-finger gesture thresholds, and any real-device ChromeOS Float window edge cases.
 
 ## Next (1–2 months — `v0.3.0`)
