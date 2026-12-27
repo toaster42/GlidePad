@@ -23,7 +23,7 @@ The [batched scroll fix](../runs/RUN-20261227-003/release-packet.md) merged in [
 
 ## Now (v0.3.0 in progress)
 
-[**SPEC-007 - Bluetooth HID reliability and host switching**](../specs/SPEC-007-bluetooth-hid-reliability.md) received Gate 1 approval for RUN-20261227-004. The first JVM tests cover explicit retries, timeout and host handoff. Android profile integration and UI recovery remain pending.
+[**SPEC-007 - Bluetooth HID reliability and host switching**](../specs/SPEC-007-bluetooth-hid-reliability.md) received Gate 1 approval for RUN-20261227-004. The Android profile now uses the session model for host handoff, timeouts and input routing. Next are paired-device refresh, recovery controls and Compose tests.
 
 ## Next (v0.3.0 backlog)
 

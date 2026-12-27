@@ -1,5 +1,6 @@
 package com.example.service
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
@@ -9,15 +10,17 @@ import android.bluetooth.BluetoothHidDeviceAppSdpSettings
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
-import android.util.Log
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import com.example.model.ConnectionMode
 import com.example.model.ConnectionStatus
 import com.example.model.DiagnosticStats
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.concurrent.Executors
 
 /**
  * Bluetooth Human Interface Device (HID) manager.
@@ -28,9 +31,8 @@ import java.util.concurrent.Executors
  *
  * @param context Application context used to resolve [BluetoothManager].
  */
+@SuppressLint("MissingPermission")
 class BluetoothHidManager(private val context: Context) {
-
-    private val tag = "BluetoothHidManager"
 
     private val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
 
@@ -38,15 +40,16 @@ class BluetoothHidManager(private val context: Context) {
     val bluetoothAdapter: BluetoothAdapter? = bluetoothManager?.adapter
 
     private var hidDevice: BluetoothHidDevice? = null
-    private var connectedDevice: BluetoothDevice? = null
-    private val executor = Executors.newSingleThreadExecutor()
+    private val handler = Handler(Looper.getMainLooper())
+    private var listener: BluetoothProfile.ServiceListener? = null
+    private var link: HidLink<BluetoothDevice>? = null
+    private var closed = false
+    private val timeout = Runnable { synchronized(this) { withLink { tick() } } }
 
     private val _stats = MutableStateFlow(DiagnosticStats())
 
     /** Diagnostic telemetry snapshot flow tracking packets sent, RTT, and connection status. */
     val stats: StateFlow<DiagnosticStats> = _stats.asStateFlow()
-
-    private var isAppRegistered = false
 
     companion object {
         /** Report ID for HID Mouse inputs defined in [HID_DESCRIPTOR]. */
@@ -120,86 +123,135 @@ class BluetoothHidManager(private val context: Context) {
         )
     }
 
-    private val hidCallback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        object : BluetoothHidDevice.Callback() {
-            override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
-                isAppRegistered = registered
-                Log.d(tag, "Bluetooth HID App Status: registered=$registered, device=${pluggedDevice?.name}")
-                if (registered) {
-                    addLog("HID Profile registered. Ready to pair with PC.")
-                }
-            }
+    private val inBluetooth get() = _stats.value.connectionMode == ConnectionMode.BLUETOOTH_HID
 
-            override fun onConnectionStateChanged(device: BluetoothDevice?, state: Int) {
-                when (state) {
-                    BluetoothProfile.STATE_CONNECTED -> {
-                        connectedDevice = device
-                        _stats.value = _stats.value.copy(
-                            connectionStatus = ConnectionStatus.CONNECTED,
-                            connectedDeviceName = device?.name ?: "Paired PC"
-                        )
-                        addLog("Connected to ${device?.name ?: "PC"}")
-                    }
-                    BluetoothProfile.STATE_CONNECTING -> {
-                        _stats.value = _stats.value.copy(
-                            connectionStatus = ConnectionStatus.PAIRING,
-                            connectedDeviceName = device?.name ?: "Connecting..."
-                        )
-                        addLog("Connecting to ${device?.name}...")
-                    }
-                    BluetoothProfile.STATE_DISCONNECTED -> {
-                        connectedDevice = null
-                        _stats.value = _stats.value.copy(
-                            connectionStatus = ConnectionStatus.DISCONNECTED,
-                            connectedDeviceName = "No PC Connected"
-                        )
-                        addLog("Disconnected from device")
-                    }
-                }
-            }
-        }
-    } else null
+    private fun status(label: String, state: ConnectionStatus = ConnectionStatus.DISCONNECTED) {
+        if (inBluetooth) _stats.value = _stats.value.copy(
+            connectionStatus = state, connectedDeviceName = label
+        )
+    }
 
-    private val profileListener = object : BluetoothProfile.ServiceListener {
-        override fun onServiceConnected(profile: Int, proxy: BluetoothProfile?) {
-            if (profile == BluetoothProfile.HID_DEVICE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                hidDevice = proxy as? BluetoothHidDevice
-                registerHidApp()
-            }
-        }
-
-        override fun onServiceDisconnected(profile: Int) {
-            if (profile == BluetoothProfile.HID_DEVICE) {
-                hidDevice = null
-                isAppRegistered = false
-            }
+    private fun refresh(current: HidLink<BluetoothDevice>) {
+        handler.removeCallbacks(timeout)
+        current.pendingDelay?.let { handler.postDelayed(timeout, it) }
+        if (!inBluetooth) return
+        when (current.phase) {
+            HidSession.Phase.CONNECTED ->
+                status(current.output?.name ?: "Paired PC", ConnectionStatus.CONNECTED)
+            HidSession.Phase.CONNECTING -> status("Connecting...", ConnectionStatus.PAIRING)
+            HidSession.Phase.RELEASING -> status("Disconnecting...")
+            HidSession.Phase.FAILED -> status("Connection failed. Select a host to retry.")
+            HidSession.Phase.IDLE -> status("No PC Connected")
         }
     }
 
-    /**
-     * Initializes the Bluetooth HID Device proxy service.
-     *
-     * Requests profile proxy binding from the local [BluetoothAdapter] on Android 9.0+ devices.
-     */
+    private fun withLink(action: HidLink<BluetoothDevice>.() -> Unit) {
+        val current = link ?: return
+        try {
+            current.action()
+            refresh(current)
+        } catch (_: SecurityException) {
+            reset("Bluetooth permission required")
+        } catch (_: IllegalStateException) {
+            reset("Bluetooth unavailable")
+        }
+    }
+
+    private fun reset(reason: String) {
+        handler.removeCallbacks(timeout)
+        listener = null
+        val previous = link
+        link = null
+        val proxy = hidDevice
+        hidDevice = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && proxy != null) {
+            runCatching { previous?.cancel() }
+            runCatching { proxy.unregisterApp() }
+            runCatching { bluetoothAdapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE, proxy) }
+        }
+        status(reason)
+    }
+
+    /** Bind once per profile lifetime. A grant or explicit selection may retry a failed bind. */
+    @Synchronized
     fun initialize() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && bluetoothAdapter != null) {
-            try {
-                bluetoothAdapter.getProfileProxy(context, profileListener, BluetoothProfile.HID_DEVICE)
-                addLog("Initialized Bluetooth HID Subsystem")
-            } catch (e: Exception) {
-                Log.e(tag, "Failed to initialize Bluetooth HID proxy", e)
-                addLog("Bluetooth HID initialization note: ${e.message}")
+        if (closed) return
+        val adapter = bluetoothAdapter
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || adapter == null) {
+            status("Bluetooth HID unavailable")
+            return
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+            ) return reset("Bluetooth permission required")
+            if (!adapter.isEnabled) return reset("Bluetooth off")
+            if (listener != null) return
+            val binding = object : BluetoothProfile.ServiceListener {
+                override fun onServiceConnected(profile: Int, proxy: BluetoothProfile?) {
+                    synchronized(this@BluetoothHidManager) {
+                        if (listener !== this) {
+                            if (proxy != null && proxy !== hidDevice) {
+                                runCatching { adapter.closeProfileProxy(profile, proxy) }
+                            }
+                            return
+                        }
+                        if (proxy !is BluetoothHidDevice) return reset("HID profile unavailable")
+                        hidDevice = proxy
+                        registerHidApp(proxy, this)
+                    }
+                }
+
+                override fun onServiceDisconnected(profile: Int) {
+                    synchronized(this@BluetoothHidManager) {
+                        if (listener === this) reset("HID profile disconnected")
+                    }
+                }
             }
-        } else {
-            addLog("Bluetooth HID Device Profile requires Android 9+")
+            listener = binding
+            if (!adapter.getProfileProxy(context, binding, BluetoothProfile.HID_DEVICE)) {
+                reset("HID profile unavailable")
+            }
+        } catch (_: SecurityException) {
+            reset("Bluetooth permission required")
         }
     }
 
-    @SuppressLint("MissingPermission")
-    private fun registerHidApp() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
-        val device = hidDevice ?: return
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.P)
+    private fun registerHidApp(device: BluetoothHidDevice, binding: BluetoothProfile.ServiceListener) {
+        val profile = object : HidProfile<BluetoothDevice> {
+            override fun connect(host: BluetoothDevice) =
+                host.bondState == BluetoothDevice.BOND_BONDED && device.connect(host)
+            override fun disconnect(host: BluetoothDevice) = device.disconnect(host)
+            override fun isConnected(host: BluetoothDevice) =
+                device.getConnectionState(host) == BluetoothProfile.STATE_CONNECTED
+            override fun isDisconnected(host: BluetoothDevice) =
+                device.getConnectionState(host) == BluetoothProfile.STATE_DISCONNECTED
+            override fun send(host: BluetoothDevice, id: Int, data: ByteArray) =
+                device.sendReport(host, id, data)
+        }
+        val callback = object : BluetoothHidDevice.Callback() {
+            override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
+                synchronized(this@BluetoothHidManager) {
+                    if (listener !== binding || hidDevice !== device) return
+                    if (!registered) return reset("HID registration failed")
+                    if (link == null) {
+                        link = HidLink(profile, SystemClock::elapsedRealtime) { recordPacketSent("HID report") }
+                        status("No PC Connected")
+                    }
+                }
+            }
 
+            override fun onConnectionStateChanged(host: BluetoothDevice?, state: Int) {
+                synchronized(this@BluetoothHidManager) {
+                    if (host == null || listener !== binding || hidDevice !== device) return
+                    when (state) {
+                        BluetoothProfile.STATE_CONNECTED -> withLink { connected(host) }
+                        BluetoothProfile.STATE_DISCONNECTED -> withLink { disconnected(host) }
+                    }
+                }
+            }
+        }
         try {
             val sdp = BluetoothHidDeviceAppSdpSettings(
                 "GlidePad Touchpad & Keyboard",
@@ -216,45 +268,49 @@ class BluetoothHidManager(private val context: Context) {
                 11250,
                 BluetoothHidDeviceAppQosSettings.MAX
             )
-            hidCallback?.let {
-                device.registerApp(sdp, qos, qos, executor, it)
+            if (!device.registerApp(sdp, qos, qos, { handler.post(it) }, callback)) {
+                reset("HID registration failed")
             }
-        } catch (e: Exception) {
-            Log.e(tag, "Error registering HID App", e)
-            addLog("HID registration: ${e.localizedMessage}")
+        } catch (_: SecurityException) {
+            reset("Bluetooth permission required")
+        } catch (_: IllegalStateException) {
+            reset("HID registration failed")
         }
     }
 
-    /**
-     * Initiates connection to a specific bonded target [BluetoothDevice].
-     *
-     * @param device The target PC/Mac/host Bluetooth device to connect to.
-     */
-    @SuppressLint("MissingPermission")
+    /** Only an explicit selection may initiate a connection. */
+    @Synchronized
     fun connectToDevice(device: BluetoothDevice) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            hidDevice?.connect(device)
-            _stats.value = _stats.value.copy(
-                connectionStatus = ConnectionStatus.PAIRING,
-                connectedDeviceName = device.name ?: "Unknown PC"
-            )
-            addLog("Initiated connection to ${device.name}")
+        if (closed || !inBluetooth) return
+        if (link == null) {
+            status("HID not ready. Select a host to retry.")
+            initialize()
+            return
         }
+        withLink { select(device) }
     }
 
-    /**
-     * Disconnects from the currently connected Bluetooth HID host.
-     */
-    @SuppressLint("MissingPermission")
+    @Synchronized
     fun disconnect() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            connectedDevice?.let { hidDevice?.disconnect(it) }
+        withLink { cancel() }
+    }
+
+    @Synchronized
+    fun close() {
+        if (closed) return
+        closed = true
+        reset("No PC Connected")
+    }
+
+    private fun send(action: HidLink<BluetoothDevice>.() -> Unit) {
+        if (!inBluetooth) return
+        try {
+            link?.action()
+        } catch (_: SecurityException) {
+            reset("Bluetooth permission required")
+        } catch (_: IllegalStateException) {
+            reset("Bluetooth unavailable")
         }
-        connectedDevice = null
-        _stats.value = _stats.value.copy(
-            connectionStatus = ConnectionStatus.DISCONNECTED,
-            connectedDeviceName = "No PC Connected"
-        )
     }
 
     /**
@@ -265,7 +321,7 @@ class BluetoothHidManager(private val context: Context) {
      * @param dy Relative vertical displacement in counts (clamped to -127..127).
      * @param wheel Relative scroll wheel movement (clamped to -127..127).
      */
-    @SuppressLint("MissingPermission")
+    @Synchronized
     fun sendMouseReport(buttons: Byte, dx: Int, dy: Int, wheel: Int = 0) {
         val clampedDx = dx.coerceIn(-127, 127).toByte()
         val clampedDy = dy.coerceIn(-127, 127).toByte()
@@ -273,11 +329,7 @@ class BluetoothHidManager(private val context: Context) {
 
         val report = byteArrayOf(buttons, clampedDx, clampedDy, clampedWheel)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && connectedDevice != null && hidDevice != null) {
-            hidDevice?.sendReport(connectedDevice, REPORT_ID_MOUSE.toInt(), report)
-        }
-
-        recordPacketSent("MOUSE (btn=$buttons, dx=$clampedDx, dy=$clampedDy, whl=$clampedWheel)")
+        send { mouse(report) }
     }
 
     /**
@@ -286,18 +338,11 @@ class BluetoothHidManager(private val context: Context) {
      * @param modifiers Bitmask of modifier keys (Ctrl, Shift, Alt, GUI).
      * @param keycode USB HID Usage Table key code (e.g. 0x04 for 'A', 0x28 for Enter).
      */
-    @SuppressLint("MissingPermission")
+    @Synchronized
     fun sendKeyboardReport(modifiers: Byte, keycode: Byte) {
         val report = byteArrayOf(modifiers, 0x00.toByte(), keycode, 0, 0, 0, 0, 0)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && connectedDevice != null && hidDevice != null) {
-            hidDevice?.sendReport(connectedDevice, REPORT_ID_KEYBOARD.toInt(), report)
-            // Send key release
-            val releaseReport = byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0)
-            hidDevice?.sendReport(connectedDevice, REPORT_ID_KEYBOARD.toInt(), releaseReport)
-        }
-
-        recordPacketSent("KEY (mod=0x${modifiers.toString(16)}, key=0x${keycode.toString(16)})")
+        send { keyboard(report) }
     }
 
     /**
@@ -305,6 +350,7 @@ class BluetoothHidManager(private val context: Context) {
      *
      * @param details Text description of packet contents for debugging display.
      */
+    @Synchronized
     fun recordPacketSent(details: String) {
         val current = _stats.value
         val newCount = current.packetsSent + 1
@@ -321,6 +367,7 @@ class BluetoothHidManager(private val context: Context) {
      *
      * @param msg The message string to append.
      */
+    @Synchronized
     fun addLog(msg: String) {
         val current = _stats.value
         val newLogs = (listOf("[INFO] $msg") + current.recentLogs).take(30)
@@ -332,11 +379,12 @@ class BluetoothHidManager(private val context: Context) {
      *
      * @return List of bonded [BluetoothDevice] instances, or empty list on error/no permission.
      */
-    @SuppressLint("MissingPermission")
+    @Synchronized
     fun getBondedDevices(): List<BluetoothDevice> {
         return try {
             bluetoothAdapter?.bondedDevices?.toList() ?: emptyList()
-        } catch (e: Exception) {
+        } catch (_: SecurityException) {
+            reset("Bluetooth permission required")
             emptyList()
         }
     }
@@ -344,7 +392,9 @@ class BluetoothHidManager(private val context: Context) {
     /**
      * Switches the active connection mode to interactive Virtual PC Desktop simulation.
      */
+    @Synchronized
     fun setSimulationMode() {
+        if (inBluetooth) disconnect()
         _stats.value = _stats.value.copy(
             connectionMode = ConnectionMode.SIMULATION,
             connectionStatus = ConnectionStatus.CONNECTED,
@@ -359,7 +409,9 @@ class BluetoothHidManager(private val context: Context) {
      * @param pcIp Host IP address of the target PC receiver.
      * @param serverName Hostname or friendly label reported by the receiver server.
      */
+    @Synchronized
     fun setWifiMode(pcIp: String, serverName: String = "") {
+        if (inBluetooth) disconnect()
         val label = if (serverName.isNotBlank() && serverName != "GlidePad PC") {
             "$serverName ($pcIp)"
         } else {
@@ -379,6 +431,7 @@ class BluetoothHidManager(private val context: Context) {
      * @param latencyMs Measured ping round-trip time in milliseconds.
      * @param isOnline Whether the receiver is currently responding to heartbeats.
      */
+    @Synchronized
     fun updateWifiLatency(latencyMs: Long, isOnline: Boolean) {
         val current = _stats.value
         if (current.connectionMode == ConnectionMode.LOCAL_WIFI) {
@@ -395,6 +448,7 @@ class BluetoothHidManager(private val context: Context) {
      * @param isOnline Whether the receiver socket is reachable.
      * @param pcIp The receiver server IP address.
      */
+    @Synchronized
     fun updateWifiOnline(isOnline: Boolean, pcIp: String) {
         val current = _stats.value
         if (current.connectionMode == ConnectionMode.LOCAL_WIFI) {
@@ -413,10 +467,15 @@ class BluetoothHidManager(private val context: Context) {
     /**
      * Switches the active connection mode indicator to low-latency Bluetooth HID.
      */
+    @Synchronized
     fun setBluetoothMode() {
         _stats.value = _stats.value.copy(
-            connectionMode = ConnectionMode.BLUETOOTH_HID
+            connectionMode = ConnectionMode.BLUETOOTH_HID,
+            connectionStatus = ConnectionStatus.DISCONNECTED,
+            connectedDeviceName = "No PC Connected"
         )
+        initialize()
+        withLink { tick() }
         addLog("Switched to Low-Latency Bluetooth HID Mode")
     }
 }

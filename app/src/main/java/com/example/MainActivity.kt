@@ -105,7 +105,7 @@ fun MainAppContent(viewModel: MainViewModel) {
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
-        // Permissions handled
+        viewModel.bluetoothManager.initialize()
     }
 
     LaunchedEffect(Unit) {

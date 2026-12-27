@@ -20,6 +20,10 @@ internal class HidSession<H : Any>(
     private var deadline = 0L
 
     val output: H? get() = owner.takeIf { phase == Phase.CONNECTED }
+    val pendingDelay: Long? get() = when (phase) {
+        Phase.CONNECTING, Phase.RELEASING -> (deadline - now()).coerceAtLeast(0)
+        else -> null
+    }
 
     fun select(host: H) {
         if (selected == host && phase != Phase.FAILED) return

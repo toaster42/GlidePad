@@ -114,29 +114,7 @@ fun ConnectionDialog(
     val pairedDevices = remember { viewModel.bluetoothManager.getBondedDevices() }
     val phoneIp = remember { viewModel.networkManager.getDeviceLocalIp() }
 
-    // Automatically update the manual IP text field and connection status when auto-detection or ping test succeeds
-    LaunchedEffect(testState) {
-        val currState = testState
-        if (currState is WifiConnectionTestState.Success) {
-            val detectedIp = currState.ip
-            if (detectedIp.isNotBlank()) {
-                if (pcIpInput != detectedIp) {
-                    pcIpInput = detectedIp
-                }
-                val ipChanged = viewModel.networkManager.pcIpAddress != detectedIp
-                if (ipChanged) {
-                    viewModel.networkManager.pcIpAddress = detectedIp
-                }
-                if (viewModel.preferencesManager.getSavedPcIp() != detectedIp) {
-                    viewModel.preferencesManager.setSavedPcIp(detectedIp)
-                }
-                if (ipChanged || !viewModel.stats.value.connectedDeviceName.contains(detectedIp)) {
-                    viewModel.bluetoothManager.setWifiMode(detectedIp, currState.serverName)
-                }
-            }
-        }
-    }
-
+    // MainViewModel owns discovery results. Reopening the dialog must not switch transports.
     LaunchedEffect(currentNetworkPcIp) {
         if (currentNetworkPcIp.isNotBlank() && pcIpInput != currentNetworkPcIp) {
             pcIpInput = currentNetworkPcIp
@@ -246,7 +224,11 @@ fun ConnectionDialog(
                             LazyColumn(modifier = Modifier.height(120.dp)) {
                                 items(pairedDevices) { device ->
                                     @android.annotation.SuppressLint("MissingPermission")
-                                    val devName = device.name ?: "Unknown Device"
+                                    val devName = try {
+                                        device.name ?: "Unknown Device"
+                                    } catch (_: SecurityException) {
+                                        "Bluetooth permission required"
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()

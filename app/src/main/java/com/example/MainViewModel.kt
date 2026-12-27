@@ -265,6 +265,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             networkManager.testState.collect { state ->
+                if (stats.value.connectionMode != ConnectionMode.LOCAL_WIFI) return@collect
                 when (state) {
                     is com.example.service.WifiConnectionTestState.Success -> {
                         if (state.ip.isNotBlank()) {
@@ -1079,6 +1080,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun exitFloatMode() = floatModeController.exitFloat()
 
     override fun onCleared() {
+        bluetoothManager.close()
         super.onCleared()
     }
 }
