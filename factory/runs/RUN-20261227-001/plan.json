@@ -1,0 +1,110 @@
+{
+  "waves": [
+    {
+      "tasks": [
+        {
+          "id": "tests",
+          "title": "Offline stub contract suite with baseline fixtures",
+          "instructions": "Offline stub contract suite with baseline fixtures",
+          "context": {
+            "specSha256": "f3ce86f831f598e38f0c1d7aa274dfdb472e87837765d01e155d7f7ad2fc8540",
+            "exclusions": [
+              "Offline only, no Android builds, live effects or benchmark edits"
+            ],
+            "contracts": [
+              {
+                "path": "AGENTS.md",
+                "sha256": "c2077e356361c9dcf15364a6714ccc3b0b28e60daf26a5b801b0dc0daa54bd67"
+              }
+            ],
+            "decisions": [],
+            "lessons": [],
+            "terminology": []
+          },
+          "acceptance_criteria": [
+            "AC-2",
+            "AC-3",
+            "AC-4",
+            "AC-5",
+            "AC-6"
+          ],
+          "owned_paths": [
+            "tests/test_receiver_contracts.py"
+          ]
+        },
+        {
+          "id": "receiver",
+          "title": "Canonical startup and generation with embedded sync",
+          "instructions": "Canonical startup and generation with embedded sync",
+          "context": {
+            "specSha256": "f3ce86f831f598e38f0c1d7aa274dfdb472e87837765d01e155d7f7ad2fc8540",
+            "exclusions": [
+              "Offline only, no Android builds, live effects or benchmark edits"
+            ],
+            "contracts": [
+              {
+                "path": "AGENTS.md",
+                "sha256": "c2077e356361c9dcf15364a6714ccc3b0b28e60daf26a5b801b0dc0daa54bd67"
+              }
+            ],
+            "decisions": [],
+            "lessons": [],
+            "terminology": []
+          },
+          "acceptance_criteria": [
+            "AC-1",
+            "AC-2",
+            "AC-4",
+            "AC-5"
+          ],
+          "owned_paths": [
+            "glidepad_receiver.py",
+            "glidepad_receiver_v2_2.py",
+            "glidepad_receiver_v2_3.py",
+            "tools/sync_receivers.py",
+            "app/src/main/java/com/example/service/NetworkStreamManager.kt"
+          ]
+        },
+        {
+          "id": "guides",
+          "title": "Update guides and CI",
+          "instructions": "Update guides and CI",
+          "context": {
+            "specSha256": "f3ce86f831f598e38f0c1d7aa274dfdb472e87837765d01e155d7f7ad2fc8540",
+            "exclusions": [
+              "Offline only, no Android builds, live effects or benchmark edits"
+            ],
+            "contracts": [
+              {
+                "path": "AGENTS.md",
+                "sha256": "c2077e356361c9dcf15364a6714ccc3b0b28e60daf26a5b801b0dc0daa54bd67"
+              }
+            ],
+            "decisions": [],
+            "lessons": [],
+            "terminology": []
+          },
+          "acceptance_criteria": [
+            "AC-4",
+            "AC-6"
+          ],
+          "owned_paths": [
+            "README.md",
+            "docs/PYTHON_RECEIVERS.md",
+            ".github/workflows/ci.yml"
+          ]
+        }
+      ]
+    }
+  ],
+  "stack_profile": {
+    "host_hint": "t3_code",
+    "languages": [
+      "python",
+      "android",
+      "kotlin"
+    ],
+    "test_cmd": "python -B -m unittest discover -s tests -p test_receiver_contracts.py",
+    "lint_cmd": "python -B tools/sync_receivers.py --check"
+  }
+}

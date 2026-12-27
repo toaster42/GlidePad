@@ -1,77 +1,79 @@
 # GlidePad Python PC Receiver Manual
 
-This guide documents the Python receiver scripts, host OS installation requirements, system permissions, and testing tools.
+Use [v2.3](../glidepad_receiver_v2_3.py) for touchpad and keyboard control. Use [benchmark v1.1](../glidepad_benchmark_receiver_v1_1.py) for latency and throughput tests. Either file works on its own with the dependencies below. You can also copy the matching script from GlidePad.
 
----
+**Use a trusted private LAN only.** The standard receiver accepts input, URLs and system commands from UDP packets. Do not forward its port to the internet. Stop the receiver with Ctrl+C when finished.
 
-## 1. Receiver Scripts Overview
+## 1. Set up the PC
 
-| File | Version | Purpose |
-|---|---|---|
-| `glidepad_receiver_v2_3.py` | **v2.3** (Current) | Production PC receiver for Windows, macOS, and Linux. Translates UDP datagrams into system input events using `pynput`. |
-| `glidepad_benchmark_receiver_v1_1.py` | **v1.1** (Current) | Dedicated benchmarking receiver that echoes timestamps and sequence numbers for network latency stress-testing. |
-| `test_receiver_integration.py` | — | Automated standalone loopback test suite validating the minimum-jerk kinematics and UDP socket buffer integrity. |
+Save the script as plain Python in a folder you control and open a terminal there. For standard mode, install `pynput` with the same Python 3.8+ interpreter that will run the file.
 
----
+**macOS or Linux**
 
-## 2. Host System Permissions
-
-### 2.1. Windows
-- No special permissions required.
-- If Windows Firewall displays a prompt on first run, allow access for Private Networks on port `8089`.
-
-### 2.2. macOS
-- macOS requires Accessibility permissions for the terminal executing Python:
-  1. Open **System Settings > Privacy & Security > Accessibility**.
-  2. Enable the switch next to **Terminal**, **iTerm2**, or your Python binary.
-  3. If using an IDE like VS Code or PyCharm, enable Accessibility for that application as well.
-
-### 2.3. Linux (X11 & Wayland)
-On Linux systems, access to virtual input devices requires membership in the `input` group or a udev rule:
-```bash
-# Add current user to input group
-sudo usermod -a -G input $USER
-
-# Or create a udev rule for uinput access without root
-echo 'KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/99-uinput.rules
-sudo udevadm control --reload-rules && sudo udevadm trigger
-```
-
----
-
-## 3. Running the Receiver Scripts
-
-### Standard Production Receiver (`glidepad_receiver_v2_3.py`)
-```bash
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install pynput
 python3 glidepad_receiver_v2_3.py
 ```
-Output:
-```
-================================================================
-  GLIDEPAD PC RECEIVER ACTIVE (v2.3)
-================================================================
-  System       : Linux (my-workstation)
-  UDP Port     : 8089
-  >>> ENTER THIS IP IN GLIDEPAD APP:  192.168.1.150
-================================================================
+
+**Windows PowerShell**
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install pynput
+.\.venv\Scripts\python.exe glidepad_receiver_v2_3.py
 ```
 
-### Network Benchmark Receiver (`glidepad_benchmark_receiver_v1_1.py`)
-```bash
-python3 glidepad_benchmark_receiver_v1_1.py --port 8089
+Use the PC's LAN IPv4 address and port `8089` in the app on the same network. If the address lookup fails, check the PC's active network adapter for its IPv4 address. On Windows, use `ipconfig`. A loopback address such as `127.0.0.1` points back to the device using it.
+
+## 2. Choose the command
+
+Run **one receiver per port**. Stop the standard receiver before starting a benchmark on the default UDP port `8089`. On Windows, replace `python3` below with `.\.venv\Scripts\python.exe`.
+
+| Command | Behavior |
+|---|---|
+| `python3 glidepad_receiver_v2_3.py` | Recommended standalone standard receiver. Requests a 65,536-byte receive buffer when supported. |
+| `python3 glidepad_receiver.py` | Standalone compatibility copy of v2.3 for existing launchers. |
+| `python3 glidepad_receiver_v2_2.py` | Standalone compatibility copy retaining the v2.2 banner and system receive-buffer default. |
+| `python3 glidepad_benchmark_receiver_v1_1.py --port 8089 --headless --output results.json` | Standalone benchmark receiver. Supports benchmark ping, session start, packet tracking and summaries. |
+| `python3 -X utf8 glidepad_benchmark_receiver.py --headless` | Forwards the same options to v1.1. Keep both benchmark files together or the wrapper exits with code 1. |
+
+The wrapper reads v1.1 using Python's default text encoding. Keep `-X utf8` before the filename to avoid a decoding error on Windows, or run v1.1 directly. Use the same flag for either benchmark command when redirecting its Unicode summary to a file.
+
+All three benchmark flags are optional. Match `--port` to the target port in the app. Choose a fresh path for `--output` because each completed session overwrites that file with all summaries from this run.
+
+Benchmark mode works without `pynput`. With a working input backend, mouse packets can move or scroll the cursor unless you use `--headless`. This flag suppresses those actions but still allows controller initialization and real network traffic. For offline checks, use the tests below.
+
+## 3. Standard receiver diagnostics
+
+| Symptom | What to check |
+|---|---|
+| Missing `pynput` | Use the interpreter printed by the receiver with `-m pip install pynput`. If the package is already present, check the desktop backend below. |
+| Address already in use | Stop the other process listening on UDP 8089, including any benchmark receiver. |
+| Permission denied while binding | Check local port restrictions with the PC administrator. The receiver has not started listening. |
+| Windows receiver is listening but unreachable | Confirm the address, port and LAN first. Check the firewall rule for the Python interpreter on the trusted Private network only. A successful bind cannot establish whether packets reach the PC. |
+| Wayland or missing display | Run in a local graphical session. Wayland can limit input even when the receiver starts. If controls fail, try an available X11 session. A working backend can continue after a session warning. |
+| macOS controller initialization fails | In **System Settings → Privacy & Security → Accessibility**, check the actual launching terminal, IDE or Python host. Restart that host and relaunch the receiver. |
+| Receive-buffer tuning unavailable | The standard receiver can continue with the system default. |
+
+## 4. Development and testing
+
+Edit `glidepad_receiver_v2_3.py` for standard behavior. From the repository root, regenerate the standalone copies and the Android standard payload, then review the diff. Keep the benchmark implementation separate.
+
+```sh
+python -B tools/sync_receivers.py
 ```
 
----
+CI runs the following read-only sync check and offline tests. The tests simulate host effects and need no display, network or `pynput`. They exercise the scripts and Android copies without controlling the desktop.
 
-## 4. Integration Test Suite (`test_receiver_integration.py`)
+```sh
+python -B tools/sync_receivers.py --check
+python -B -m unittest discover -s tests -p test_receiver_contracts.py
+```
 
-The standalone Python test runner executes a live end-to-end loopback simulation on `127.0.0.1` without requiring GUI/display servers or root permissions:
-1. Dynamically allocates an ephemeral local UDP port (zero collision).
-2. Runs the in-process receiver server.
-3. Streams realistic, minimum-jerk human touch trajectories (swipe arcs, ballistic flicks, tap-clicks, and 2-finger scrolls).
-4. Verifies zero packet loss and validates coordinate math.
+The separate integration suite uses real UDP sockets on `127.0.0.1` and its own in-process receiver to test synthetic touch traffic. It does not verify the production input backend.
 
-```bash
+```sh
 python3 test_receiver_integration.py
 ```
-Exit code `0` indicates 100% pass rate.

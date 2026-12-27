@@ -106,30 +106,25 @@
 
 ### 2. Python PC Receiver (Host)
 
-The PC receiver script runs on the target computer (Windows, macOS, or Linux). It listens on UDP port `8089` and translates incoming network packets into OS input events.
-
-#### Requirements
-- Python 3.8+
-- `pynput` library
+For touchpad and keyboard control, save [the standalone v2.3 script](glidepad_receiver_v2_3.py) on your PC or copy it from the app. The receiver accepts input and system commands over UDP. Use a trusted private LAN only and never forward this port to the internet.
 
 #### Setup
 ```bash
-# Clone the repository
-git clone https://github.com/toaster42/GlidePad.git
-cd glidepad
-
-# Create a virtual environment (recommended)
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install pynput
-
-# Launch the Ultra-Low-Latency PC Receiver (v2.3)
+# From the script folder, using Python 3.8+ in a virtual environment
+python3 -m pip install pynput
 python3 glidepad_receiver_v2_3.py
 ```
 
-*For Linux systems using Wayland or without root input access, consult the [Python Receiver Guide](docs/PYTHON_RECEIVERS.md).*
+Enter the PC's LAN IPv4 address and UDP port `8089` in GlidePad. Run **one receiver per port**. Stop it with Ctrl+C before switching modes.
+
+| Mode | Command |
+|---|---|
+| Standard, recommended | `python3 glidepad_receiver_v2_3.py` |
+| Standalone compatibility copies | `python3 glidepad_receiver.py` or `python3 glidepad_receiver_v2_2.py` |
+| Benchmark, standalone | `python3 glidepad_benchmark_receiver_v1_1.py --port 8089 --headless` |
+| Benchmark wrapper, requires v1.1 beside it | `python3 -X utf8 glidepad_benchmark_receiver.py --headless` |
+
+On Windows, check the Private network firewall rule if a running receiver is unreachable. On Wayland, try an available X11 session if input fails. On macOS, check Accessibility for the launching app and restart it. See the [receiver guide](docs/PYTHON_RECEIVERS.md) for virtual environments, startup errors and benchmark options.
 
 ### 3. ChromeOS & Float Window Mode
 
@@ -223,6 +218,13 @@ When an app is distributed via the Google Play Store, **Google Play App Signing*
 
 ## Building & Testing
 
+For development, clone the repository and run the commands below from its root.
+
+```bash
+git clone https://github.com/toaster42/GlidePad.git
+cd GlidePad
+```
+
 ### Prerequisites
 - JDK 17
 - Android SDK (API 36 / Android 16)
@@ -237,7 +239,11 @@ gradle :app:assembleDebug
 # Run unit tests and Robolectric tests (JVM)
 gradle :app:testDebugUnitTest
 
-# Run the realistic humanlike touch loopback integration test suite (Python)
+# Check generated files and run offline tests with simulated input and sockets
+python -B tools/sync_receivers.py --check
+python -B -m unittest discover -s tests -p test_receiver_contracts.py
+
+# Run the separate integration suite using real loopback sockets
 python3 test_receiver_integration.py
 
 # Verify Python script syntax
@@ -254,7 +260,7 @@ gradle dokkaGenerateHtml
 - **Cursor moves too fast / slow**: Open **Settings & Tuning** in the app to adjust the sensitivity multiplier (0.2x – 4.0x) or switch between **Linear**, **Natural**, and **Aggressive** acceleration curves.
 - **Wi-Fi connection shows offline**:
   1. Confirm your phone and PC are connected to the same Wi-Fi network or mobile hotspot.
-  2. Verify that your PC firewall allows incoming UDP packets on port `8089`.
+  2. Check that the PC firewall allows incoming UDP on port `8089` only from the trusted network.
   3. Ensure the receiver script is running (`python3 glidepad_receiver_v2_3.py`).
 - **Heartbeat lagging trackpad**: GlidePad incorporates automatic active-gesture suppression—heartbeat pings are throttled during active continuous gestures to ensure zero touch packet contention.
 
