@@ -1,0 +1,15 @@
+{
+  "runId": "RUN-20261227-002",
+  "url": "https://github.com/toaster42/GlidePad/pull/8",
+  "headSha": "33af1a441361372faa1a4116fb93d4dacc509c4e",
+  "base": "main",
+  "action": "pr_merged",
+  "state": "merged",
+  "mergeSha": "04f805dd27fabfcf432ce84d7bef4660456daf0e",
+  "verifiedAtUtc": "2026-12-27T21:15:14.315143+00:00",
+  "mainCI": {
+    "url": "https://github.com/toaster42/GlidePad/actions/runs/52172115304",
+    "conclusion": "success"
+  },
+  "published": false
+}
