@@ -14,9 +14,11 @@ internal class HidSession<H : Any>(
 
     var phase = Phase.IDLE
         private set
-    private var selected: H? = null
+    var selected: H? = null
+        private set
     // Keep ownership through failure until the old host is confirmed disconnected.
-    private var owner: H? = null
+    var owner: H? = null
+        private set
     private var deadline = 0L
 
     val output: H? get() = owner.takeIf { phase == Phase.CONNECTED }

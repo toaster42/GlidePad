@@ -71,6 +71,16 @@ class HidLinkTest {
         assertEquals(listOf("connect 1", "disconnect 1"), calls)
     }
 
+    @Test fun retryAfterTimeoutRechecksReleaseWhenCallbackNeverArrives() {
+        link.select(a)
+        now = 15000
+        link.tick()
+        link.select(a)
+        link.select(a)
+        assertEquals(listOf("connect 1", "disconnect 1", "connect 1"), calls)
+        assertNull(link.output)
+    }
+
     @Test fun cancelDuringSwitchPreventsNewHostAndDropsLateInput() {
         start()
         link.select(b)

@@ -102,7 +102,15 @@
    ```
 2. Open **GlidePad** on your phone.
 3. Tap the **Wi-Fi / Connection pill** in the top header to open the Connection Dialog.
-4. Enter the local IP address of your host computer (e.g. `192.168.1.120`).
+4. For Wi-Fi, enter the local IP address of your host computer (e.g. `192.168.1.120`). For Bluetooth, follow the steps below.
+
+#### Direct Bluetooth control
+
+On Android 9 or later with the HID device profile, pair the computer in Android Bluetooth settings. Allow Nearby devices access when prompted. Return to **Bluetooth** in the connection dialog and select the paired computer. The header shows the active host. Bluetooth control does not require the Python receiver.
+
+Use **Refresh** after turning Bluetooth on, granting permission or changing pairings. If registration fails, check the radio and permissions before refreshing. Connection attempts time out after 15 seconds. Use **Retry** for the last selected computer while it remains paired, or select a host manually. **Cancel** stops a pending connection. **Disconnect** ends an active session.
+
+When switching computers, wait for the new host to appear as connected. GlidePad drops input during handoff. Switching transports or losing permission requires a new selection. GlidePad does not automatically reconnect in the background.
 
 ### 2. Python PC Receiver (Host)
 

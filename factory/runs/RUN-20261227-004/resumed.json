@@ -1,0 +1,9 @@
+{
+  "runId": "RUN-20261227-004",
+  "status": "implementing",
+  "checkpoint": "b0f6f3a",
+  "implementation": "f964638",
+  "admission": "Guard.start",
+  "approval": "gate1-approved.json",
+  "resumedAtUtc": "2026-12-28T15:24:30.657388+00:00"
+}

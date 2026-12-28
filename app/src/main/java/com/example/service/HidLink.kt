@@ -15,11 +15,14 @@ internal class HidLink<H : Any>(
     private val sent: () -> Unit
 ) {
     private val session = HidSession(now, profile::connect, profile::disconnect)
+    val selected get() = session.selected
     val output get() = session.output
     val phase get() = session.phase
     val pendingDelay get() = session.pendingDelay
 
     fun select(host: H) {
+        // A timed-out request can already be disconnected without a final callback.
+        if (phase == HidSession.Phase.FAILED) session.owner?.let(::disconnected)
         if (host != output) releaseInput()
         session.select(host)
     }
