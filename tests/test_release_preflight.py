@@ -53,6 +53,9 @@ class ReleaseHistoryTest(unittest.TestCase):
 
     def test_empty_invalid_and_unrelated_ranges(self):
         self.assertIn("No commits", release.release_notes(self.root, "v0.2.0", self.base))
+        git(self.root, "tag", "v0x2y0")
+        with self.assertRaisesRegex(release.ReleaseError, "Base must be a version tag"):
+            release.release_notes(self.root, "v0x2y0", self.base)
         with self.assertRaises(release.ReleaseError):
             release.release_notes(self.root, "missing", self.base)
         with self.assertRaises(release.ReleaseError):

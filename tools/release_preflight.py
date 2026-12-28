@@ -15,7 +15,7 @@ import sys
 REPOSITORY = "https://github.com/toaster42/GlidePad"
 COMMIT = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-TAG = re.compile(r"v[0-9]+.[0-9]+.[0-9]+(?:[-+][0-9A-Za-z.-]+)?")
+TAG = re.compile(r"v[0-9]+[.][0-9]+[.][0-9]+(?:[-+][0-9A-Za-z.-]+)?")
 
 
 class ReleaseError(ValueError):
