@@ -1,0 +1,10 @@
+{
+    "runId":  "RUN-20261227-004",
+    "specPath":  "factory/specs/SPEC-007-bluetooth-hid-reliability.md",
+    "specSha256":  "698e68f07176a7a7411c4759b7fb0ce4c0f2edbbfeb8bdffcaf55cd64a06405a",
+    "targetProject":  ".",
+    "approvedAtUtc":  "2026-12-27T21:24:12Z",
+    "approvalMode":  "standard",
+    "decisionBasis":  "human",
+    "approvedBy":  "user"
+}

@@ -1,0 +1,12 @@
+{
+  "runId": "RUN-20261227-004",
+  "spec": "SPEC-007",
+  "status": "deferred",
+  "reason": "Host maintenance and Factory upgrade requested by operator",
+  "deferredAtUtc": "2026-12-27T22:09:41.472230+00:00",
+  "branch": "factory/spec-007",
+  "commit": "f9646383fc2a59ad4094fb99b5b100189c31ab33",
+  "workersStopped": true,
+  "verification": "Debug assembly, 100 JVM tests and six receiver tests passed. No hardware validation.",
+  "resume": "After maintenance re-admit the run with the installed Factory guard before continuing. Preserve Gate 1. Next: paired-device refresh, recovery controls, Compose tests and README. Gate 2 pending."
+}

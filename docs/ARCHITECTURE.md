@@ -75,6 +75,16 @@ GlidePad follows **Clean Architecture** and **MVVM** (Model-View-ViewModel):
   - Standard Keyboard Report (8 bytes: modifier byte, reserved byte, 6 keycodes).
 - **Compatibility**: Requires Android 9.0+ (API 28) with `BluetoothProfile.HID_DEVICE`.
 
+The manager serializes profile callbacks, transport changes and report submission. Each registration owns a `HidLink` backed by a `HidProfile` adapter. The manager rejects callbacks from previous bindings. The adapter checks the live connection state before `HidSession` accepts a transition. Device identity comes from the bonded device, so two hosts may share a display name.
+
+Connection and release requests each have a 15-second deadline. During handoff the link attempts to release mouse buttons and keys, then blocks input until the previous host disconnects and the selected host connects. It discards input during that interval. Only accepted HID reports increment the HID packet count. A failure requires explicit host selection to retry.
+
+`MainViewModel` owns Wi-Fi discovery results and ignores them outside Wi-Fi mode. Clearing the view model cancels the HID timer, invalidates callbacks and releases the proxy. The manager uses the main looper for callback delivery and owns no executor thread.
+
+Pair hosts in Android settings. Activity resume, permission results and **Refresh** rebuild the bonded list, including names, before publishing it to the dialog. Permission loss discards partial results and clears the link. Registration has a 15-second timeout. The dialog reads the same status label as the header. **Retry** is available after failure only for a selected host still in the list, and rechecks the bond before connecting. Refresh alone never requests a connection.
+
+`InputRoute` directs keyboard and gesture shortcuts to one transport. Wi-Fi commands capture the current selection before being queued and check it again before sending. A transport change invalidates queued work even if the user immediately reselects Wi-Fi. Discovery and heartbeat traffic remain separate from input.
+
 ### 2.4. Adaptive UI, Layout & Float Mode (`com.example.ui.layout`, `com.example.ui.components`)
 - **`WindowLayoutPolicy` (`com.example.ui.layout.WindowLayoutPolicy`)**:
   - Pure window-size policy resolving `LayoutMode` (`COMPACT`, `EXPANDED`, or `FLOAT`) from dp dimensions:

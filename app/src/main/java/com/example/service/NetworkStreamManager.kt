@@ -61,7 +61,12 @@ sealed class WifiConnectionTestState {
  *
  * @param context Application context used to query Wi-Fi subsystem details.
  */
-class NetworkStreamManager(private val context: Context) {
+class NetworkStreamManager internal constructor(
+    private val context: Context,
+    private val inputRoute: InputRoute
+) {
+    constructor(context: Context) : this(context, InputRoute(com.example.model.ConnectionMode.LOCAL_WIFI))
+
 
     private val tag = "NetworkStreamManager"
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -455,7 +460,10 @@ class NetworkStreamManager(private val context: Context) {
      */
     fun sendMousePacket(dx: Int, dy: Int, buttons: Byte, wheel: Int = 0) {
         lastMousePacketSentTime = System.currentTimeMillis()
+        val valid = inputRoute.wifiPermit() ?: return
+        val target = pcIpAddress
         scope.launch {
+            if (!valid()) return@launch
             try {
                 val json = JSONObject().apply {
                     put("type", "mouse")
@@ -465,7 +473,7 @@ class NetworkStreamManager(private val context: Context) {
                     put("wheel", wheel)
                 }
                 // Send immediately with 1 attempt to prevent backoff sleep jitter during rapid pointer streaming
-                sendRaw(json.toString().toByteArray(), retries = 1)
+                sendRaw(json.toString().toByteArray(), target, retries = 1, valid = valid)
             } catch (e: Exception) {
                 Log.w(tag, "sendMousePacket failed", e)
             }
@@ -479,14 +487,17 @@ class NetworkStreamManager(private val context: Context) {
      * @param action Keyboard action type (`press`, `down`, `up`).
      */
     fun sendKeyPacket(keys: List<String>, action: String) {
+        val valid = inputRoute.wifiPermit() ?: return
+        val target = pcIpAddress
         scope.launch {
+            if (!valid()) return@launch
             try {
                 val json = JSONObject().apply {
                     put("type", "keyboard")
                     put("action", action)
                     put("keys", keys.joinToString("+"))
                 }
-                sendRaw(json.toString().toByteArray())
+                sendRaw(json.toString().toByteArray(), target, valid = valid)
             } catch (e: Exception) {
                 Log.w(tag, "sendKeyPacket failed", e)
             }
@@ -499,13 +510,16 @@ class NetworkStreamManager(private val context: Context) {
      * @param text The string to type on the target system.
      */
     fun sendTextDirect(text: String) {
+        val valid = inputRoute.wifiPermit() ?: return
+        val target = pcIpAddress
         scope.launch {
+            if (!valid()) return@launch
             try {
                 val json = JSONObject().apply {
                     put("type", "text")
                     put("text", text)
                 }
-                sendRaw(json.toString().toByteArray())
+                sendRaw(json.toString().toByteArray(), target, valid = valid)
             } catch (e: Exception) {
                 Log.w(tag, "sendTextDirect failed", e)
             }
@@ -518,7 +532,10 @@ class NetworkStreamManager(private val context: Context) {
      * @param url Web URL to open on the PC host.
      */
     fun sendOpenUrl(url: String) {
+        val valid = inputRoute.wifiPermit() ?: return
+        val target = pcIpAddress
         scope.launch {
+            if (!valid()) return@launch
             try {
                 val cleanUrl = if (!url.startsWith("http://") && !url.startsWith("https://")) {
                     "https://$url"
@@ -527,7 +544,7 @@ class NetworkStreamManager(private val context: Context) {
                     put("type", "open_url")
                     put("url", cleanUrl)
                 }
-                sendRaw(json.toString().toByteArray())
+                sendRaw(json.toString().toByteArray(), target, valid = valid)
                 _logCallback.value = "[WIFI URL] Opened: $cleanUrl"
             } catch (e: Exception) {
                 Log.w(tag, "sendOpenUrl failed", e)
@@ -541,13 +558,16 @@ class NetworkStreamManager(private val context: Context) {
      * @param command Command keyword string recognised by the receiver.
      */
     fun sendSystemCommand(command: String) {
+        val valid = inputRoute.wifiPermit() ?: return
+        val target = pcIpAddress
         scope.launch {
+            if (!valid()) return@launch
             try {
                 val json = JSONObject().apply {
                     put("type", "system_cmd")
                     put("command", command)
                 }
-                sendRaw(json.toString().toByteArray())
+                sendRaw(json.toString().toByteArray(), target, valid = valid)
                 _logCallback.value = "[WIFI CMD] $command"
             } catch (e: Exception) {
                 Log.w(tag, "sendSystemCommand failed", e)
@@ -561,7 +581,9 @@ class NetworkStreamManager(private val context: Context) {
      * @param macAddress Target PC network adapter MAC address (e.g. "AA:BB:CC:DD:EE:FF").
      */
     fun sendWakeOnLan(macAddress: String) {
+        val valid = inputRoute.wifiPermit() ?: return
         scope.launch {
+            if (!valid()) return@launch
             try {
                 val cleanMac = macAddress.replace(":", "").replace("-", "")
                 if (cleanMac.length != 12) {
@@ -579,7 +601,9 @@ class NetworkStreamManager(private val context: Context) {
                 val broadcastAddr = InetAddress.getByName("255.255.255.255")
                 val packet9 = DatagramPacket(bytes, bytes.size, broadcastAddr, 9)
                 val packet7 = DatagramPacket(bytes, bytes.size, broadcastAddr, 7)
+                if (!valid()) return@launch
                 sendSocket?.send(packet9)
+                if (!valid()) return@launch
                 sendSocket?.send(packet7)
                 _logCallback.value = "[WOL] Magic Packet broadcast sent to $macAddress"
             } catch (e: Exception) {
@@ -610,7 +634,7 @@ class NetworkStreamManager(private val context: Context) {
      * @param targetIp Target destination IPv4 string.
      * @param retries Number of transmission retry attempts.
      */
-    fun sendRaw(data: ByteArray, targetIp: String = pcIpAddress, retries: Int = maxRetryAttempts) {
+    fun sendRaw(data: ByteArray, targetIp: String = pcIpAddress, retries: Int = maxRetryAttempts, valid: () -> Boolean = { true }) {
         var attempts = 0
         var sent = false
         var lastErr: Exception? = null
@@ -623,6 +647,7 @@ class NetworkStreamManager(private val context: Context) {
                 }
                 val addr = getResolvedAddress(targetIp)
                 val packet = DatagramPacket(data, data.size, addr, pcPort)
+                if (!valid()) return
                 sendSocket?.send(packet)
                 packetsSentCount.value++
                 sent = true

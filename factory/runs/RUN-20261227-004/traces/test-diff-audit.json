@@ -1,0 +1,96 @@
+{
+  "newTestFiles": [
+    "app/src/test/java/com/example/service/BluetoothHidManagerTest.kt",
+    "app/src/test/java/com/example/service/HidLinkTest.kt",
+    "app/src/test/java/com/example/service/HidSessionTest.kt",
+    "app/src/test/java/com/example/service/InputRouteTest.kt",
+    "app/src/test/java/com/example/ui/BluetoothPanelTest.kt"
+  ],
+  "newTestFunctions": [
+    {
+      "file": "app/src/test/java/com/example/service/BluetoothHidManagerTest.kt",
+      "testName": "deniedPermissionCannotStartPairingOrCountReports",
+      "name": "deniedPermissionCannotStartPairingOrCountReports"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/BluetoothHidManagerTest.kt",
+      "testName": "permissionAndTeardownEventsLeaveOtherTransportsAlone",
+      "name": "permissionAndTeardownEventsLeaveOtherTransportsAlone"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidLinkTest.kt",
+      "testName": "switchingReleasesOldHostBeforeDisconnectAndSuppressesHandoffInput",
+      "name": "switchingReleasesOldHostBeforeDisconnectAndSuppressesHandoffInput"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidLinkTest.kt",
+      "testName": "rejectedReportsDoNotCountAndKeyUpIsAttempted",
+      "name": "rejectedReportsDoNotCountAndKeyUpIsAttempted"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidLinkTest.kt",
+      "testName": "unconfirmedSuccessDoesNotExtendDeadlineOrPermitInput",
+      "name": "unconfirmedSuccessDoesNotExtendDeadlineOrPermitInput"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidLinkTest.kt",
+      "testName": "retryAfterTimeoutRechecksReleaseWhenCallbackNeverArrives",
+      "name": "retryAfterTimeoutRechecksReleaseWhenCallbackNeverArrives"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidLinkTest.kt",
+      "testName": "cancelDuringSwitchPreventsNewHostAndDropsLateInput",
+      "name": "cancelDuringSwitchPreventsNewHostAndDropsLateInput"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidSessionTest.kt",
+      "testName": "rejectionDoesNotStartTimeoutOrAcceptLateSuccess",
+      "name": "rejectionDoesNotStartTimeoutOrAcceptLateSuccess"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidSessionTest.kt",
+      "testName": "timeoutUsesMonotonicDeadlineAndRequiresExplicitRetry",
+      "name": "timeoutUsesMonotonicDeadlineAndRequiresExplicitRetry"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidSessionTest.kt",
+      "testName": "switchBlocksReportsAndWaitsForConfirmedDisconnect",
+      "name": "switchBlocksReportsAndWaitsForConfirmedDisconnect"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidSessionTest.kt",
+      "testName": "failedReleaseBlocksEvenWhenCallbackArrivesLate",
+      "name": "failedReleaseBlocksEvenWhenCallbackArrivesLate"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidSessionTest.kt",
+      "testName": "cancellationInvalidatesSelectionAndRetry",
+      "name": "cancellationInvalidatesSelectionAndRetry"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/InputRouteTest.kt",
+      "testName": "keysAndQueuedPacketsCannotReachThePreviousReceiver",
+      "name": "keysAndQueuedPacketsCannotReachThePreviousReceiver"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/BluetoothPanelTest.kt",
+      "testName": "refreshReplacesEmptyListWithoutConnectingAndRetryUsesIdentity",
+      "name": "refreshReplacesEmptyListWithoutConnectingAndRetryUsesIdentity"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/BluetoothPanelTest.kt",
+      "testName": "headerAndDialogAgreeAndDisconnectDisablesOldHost",
+      "name": "headerAndDialogAgreeAndDisconnectDisablesOldHost"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/BluetoothPanelTest.kt",
+      "testName": "revocationDuringEnumerationDoesNotReturnPartialResults",
+      "name": "revocationDuringEnumerationDoesNotReturnPartialResults"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/BluetoothPanelTest.kt",
+      "testName": "profileErrorsAreDistinctFromEmptyListAndDisableHostSelection",
+      "name": "profileErrorsAreDistinctFromEmptyListAndDisableHostSelection"
+    }
+  ]
+}

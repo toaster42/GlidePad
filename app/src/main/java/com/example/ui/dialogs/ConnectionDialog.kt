@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -27,7 +25,6 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Info
@@ -111,32 +108,14 @@ fun ConnectionDialog(
     var pcIpInput by remember(currentNetworkPcIp) { mutableStateOf(currentNetworkPcIp) }
     var showBenchmarkDialog by remember { mutableStateOf(false) }
     val testState by viewModel.networkManager.testState.collectAsState()
-    val pairedDevices = remember { viewModel.bluetoothManager.getBondedDevices() }
+    val bluetooth = viewModel.bluetoothManager
+    val panel by bluetooth.panel.collectAsState()
+    LaunchedEffect(selectedTabIndex) {
+        if (selectedTabIndex == 0) bluetooth.initialize()
+    }
     val phoneIp = remember { viewModel.networkManager.getDeviceLocalIp() }
 
-    // Automatically update the manual IP text field and connection status when auto-detection or ping test succeeds
-    LaunchedEffect(testState) {
-        val currState = testState
-        if (currState is WifiConnectionTestState.Success) {
-            val detectedIp = currState.ip
-            if (detectedIp.isNotBlank()) {
-                if (pcIpInput != detectedIp) {
-                    pcIpInput = detectedIp
-                }
-                val ipChanged = viewModel.networkManager.pcIpAddress != detectedIp
-                if (ipChanged) {
-                    viewModel.networkManager.pcIpAddress = detectedIp
-                }
-                if (viewModel.preferencesManager.getSavedPcIp() != detectedIp) {
-                    viewModel.preferencesManager.setSavedPcIp(detectedIp)
-                }
-                if (ipChanged || !viewModel.stats.value.connectedDeviceName.contains(detectedIp)) {
-                    viewModel.bluetoothManager.setWifiMode(detectedIp, currState.serverName)
-                }
-            }
-        }
-    }
-
+    // MainViewModel owns discovery results. Reopening the dialog must not switch transports.
     LaunchedEffect(currentNetworkPcIp) {
         if (currentNetworkPcIp.isNotBlank() && pcIpInput != currentNetworkPcIp) {
             pcIpInput = currentNetworkPcIp
@@ -203,74 +182,10 @@ fun ConnectionDialog(
 
                 when (selectedTabIndex) {
                     0 -> {
-                        // Bluetooth HID Tab
-                        Text(
-                            text = "Bluetooth Low-Latency HID Mode",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = NeonCyan
+                        BluetoothPanel(
+                            panel, currentStats.connectedDeviceName,
+                            bluetooth::initialize, viewModel::connectToBluetoothDevice, viewModel::disconnect
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "No PC client software required! Standard Bluetooth HID operates directly with Windows, macOS, and Linux kernel drivers.",
-                            fontSize = 11.sp,
-                            color = TextSecondary
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = "Paired Devices (${pairedDevices.size})",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        if (pairedDevices.isEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(SurfaceDark700)
-                                    .padding(12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "No paired PCs detected. On your PC, open Bluetooth Settings, select your phone, and pair. No software installation needed!",
-                                    fontSize = 11.sp,
-                                    color = TextMuted,
-                                    lineHeight = 16.sp
-                                )
-                            }
-                        } else {
-                            LazyColumn(modifier = Modifier.height(120.dp)) {
-                                items(pairedDevices) { device ->
-                                    @android.annotation.SuppressLint("MissingPermission")
-                                    val devName = device.name ?: "Unknown Device"
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(SurfaceDark700)
-                                            .clickable {
-                                                viewModel.connectToBluetoothDevice(device)
-                                                onDismiss()
-                                            }
-                                            .padding(8.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Default.Devices, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(text = devName, fontSize = 12.sp, color = TextPrimary)
-                                        }
-                                        Text(text = "Connect", fontSize = 11.sp, color = NeonCyan, fontWeight = FontWeight.Bold)
-                                    }
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                }
-                            }
-                        }
                     }
 
                     1 -> {

@@ -69,6 +69,11 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.bluetoothManager.initialize()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableGlidePadEdgeToEdge()
@@ -105,7 +110,7 @@ fun MainAppContent(viewModel: MainViewModel) {
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
-        // Permissions handled
+        viewModel.bluetoothManager.initialize()
     }
 
     LaunchedEffect(Unit) {

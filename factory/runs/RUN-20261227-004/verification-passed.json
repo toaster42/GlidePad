@@ -1,0 +1,222 @@
+{
+  "runId": "RUN-20261227-004",
+  "specPath": "factory/specs/SPEC-007-bluetooth-hid-reliability.md",
+  "specSha256": "698e68f07176a7a7411c4759b7fb0ce4c0f2edbbfeb8bdffcaf55cd64a06405a",
+  "revision": "b413d092dae3c4bb0a76d13d038b62b45bc67fc8",
+  "verifiedAtUtc": "2026-12-28T15:33:30.475510+00:00",
+  "reviewerApproved": true,
+  "qaApproved": true,
+  "commands": [
+    {
+      "name": "build",
+      "command": ".\\gradlew.bat --max-workers=2 :app:assembleDebug :app:testDebugUnitTest",
+      "exitCode": 0
+    },
+    {
+      "name": "test",
+      "command": ".\\gradlew.bat --max-workers=2 :app:assembleDebug :app:testDebugUnitTest",
+      "exitCode": 0
+    },
+    {
+      "name": "lint",
+      "command": "python -B -c \"import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8'),filename=str(p)) for p in pathlib.Path('.').glob('*.py')]\"",
+      "exitCode": 0
+    },
+    {
+      "name": "sync",
+      "command": "python -B tools/sync_receivers.py --check",
+      "exitCode": 0
+    },
+    {
+      "name": "contracts",
+      "command": "python -B -m unittest discover -s tests -p test_receiver_contracts.py",
+      "exitCode": 0
+    },
+    {
+      "name": "diff",
+      "command": "git diff --check v0.2.0..HEAD",
+      "exitCode": 0
+    }
+  ],
+  "jvm": {
+    "tests": 106,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "status": "pass",
+      "evidence": "BluetoothHidManagerTest and BluetoothPanelTest cover permission denial, distinct errors, empty and refreshed lists, revocation and disabled selection. Resume and grant hooks inspected in MainActivity."
+    },
+    {
+      "id": "AC-2",
+      "status": "pass",
+      "evidence": "HidSessionTest and HidLinkTest verify rejection, cancellation, 15-second timeout, late success and explicit retry. Manager checks proxy and registration results."
+    },
+    {
+      "id": "AC-3",
+      "status": "pass",
+      "evidence": "HidLinkTest and HidSessionTest verify same-name hosts, release failure, report suppression, cancellation and delayed disconnect."
+    },
+    {
+      "id": "AC-4",
+      "status": "pass",
+      "evidence": "InputRouteTest, BluetoothHidManagerTest and HidLinkTest verify exclusive routing, invalidated Wi-Fi work, key and button release, accepted report counts and teardown."
+    },
+    {
+      "id": "AC-5",
+      "status": "pass",
+      "evidence": "BluetoothPanelTest exercises header, dialog refresh, disabled controls, disconnect and retry. Full suite includes P-04. Both guides updated."
+    },
+    {
+      "id": "AC-6",
+      "status": "pass",
+      "evidence": "Debug APK assembled, 106 JVM tests and six offline receiver contracts passed. AST and receiver sync passed. No hardware validation."
+    }
+  ],
+  "testOracles": [
+    {
+      "file": "app/src/test/java/com/example/service/BluetoothHidManagerTest.kt",
+      "testName": "deniedPermissionCannotStartPairingOrCountReports",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | org.junit.ComparisonFailure: expected:<[Bluetooth permission requir]ed> but was:<[No PC Connect]ed>",
+      "negativeCase": "org.junit.ComparisonFailure: expected:<[Bluetooth permission requir]ed> but was:<[No PC Connect]ed>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/BluetoothHidManagerTest.kt",
+      "testName": "permissionAndTeardownEventsLeaveOtherTransportsAlone",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<DiagnosticStats(packetsSent=0, lastLatencyMs=3, currentHz=120, connectionMode=LOCAL_WIFI, connectionStatus=CONNECTED, connectedDeviceName=PC at 192.0.2.1, recentLogs=[[INFO] Connected to PC Receiver via Wi-Fi: 192.0.2.1:8089",
+      "negativeCase": "java.lang.AssertionError: expected:<DiagnosticStats(packetsSent=0, lastLatencyMs=3, currentHz=120, connectionMode=LOCAL_WIFI, connectionStatus=CONNECTED, connectedDeviceName=PC at 192.0.2.1, recentLogs=[[INFO] Connected to PC Receiver via Wi-Fi: 192.0.2.1:8089"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidLinkTest.kt",
+      "testName": "cancelDuringSwitchPreventsNewHostAndDropsLateInput",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | org.junit.ComparisonFailure: expected:<[disconnect 1]> but was:<[2 1 [0, 0, 0, 0]]>",
+      "negativeCase": "org.junit.ComparisonFailure: expected:<[disconnect 1]> but was:<[2 1 [0, 0, 0, 0]]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidLinkTest.kt",
+      "testName": "switchingReleasesOldHostBeforeDisconnectAndSuppressesHandoffInput",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<[1 1 [0, 0, 0, 0], 1 2 [0, 0, 0, 0, 0, 0, 0, 0], disconnect 1]> but was:<[1 2 [0, 0, 0, 0, 0, 0, 0, 0], disconnect 1, connect 2]>",
+      "negativeCase": "java.lang.AssertionError: expected:<[1 1 [0, 0, 0, 0], 1 2 [0, 0, 0, 0, 0, 0, 0, 0], disconnect 1]> but was:<[1 2 [0, 0, 0, 0, 0, 0, 0, 0], disconnect 1, connect 2]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidLinkTest.kt",
+      "testName": "unconfirmedSuccessDoesNotExtendDeadlineOrPermitInput",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<1> but was:<1001>",
+      "negativeCase": "java.lang.AssertionError: expected:<1> but was:<1001>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidLinkTest.kt",
+      "testName": "retryAfterTimeoutRechecksReleaseWhenCallbackNeverArrives",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<[connect 1, disconnect 1, connect 1]> but was:<[connect 1]>",
+      "negativeCase": "java.lang.AssertionError: expected:<[connect 1, disconnect 1, connect 1]> but was:<[connect 1]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidLinkTest.kt",
+      "testName": "rejectedReportsDoNotCountAndKeyUpIsAttempted",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<0> but was:<2>",
+      "negativeCase": "java.lang.AssertionError: expected:<0> but was:<2>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidSessionTest.kt",
+      "testName": "timeoutUsesMonotonicDeadlineAndRequiresExplicitRetry",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<FAILED> but was:<CONNECTING>",
+      "negativeCase": "java.lang.AssertionError: expected:<FAILED> but was:<CONNECTING>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidSessionTest.kt",
+      "testName": "switchBlocksReportsAndWaitsForConfirmedDisconnect",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<[connect A, disconnect A]> but was:<[connect A, disconnect A, connect B]>",
+      "negativeCase": "java.lang.AssertionError: expected:<[connect A, disconnect A]> but was:<[connect A, disconnect A, connect B]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidSessionTest.kt",
+      "testName": "rejectionDoesNotStartTimeoutOrAcceptLateSuccess",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<FAILED> but was:<CONNECTING>",
+      "negativeCase": "java.lang.AssertionError: expected:<FAILED> but was:<CONNECTING>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidSessionTest.kt",
+      "testName": "failedReleaseBlocksEvenWhenCallbackArrivesLate",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<FAILED> but was:<CONNECTING>",
+      "negativeCase": "java.lang.AssertionError: expected:<FAILED> but was:<CONNECTING>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/HidSessionTest.kt",
+      "testName": "cancellationInvalidatesSelectionAndRetry",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<[connect A, disconnect A]> but was:<[connect A, disconnect A, connect A]>",
+      "negativeCase": "java.lang.AssertionError: expected:<[connect A, disconnect A]> but was:<[connect A, disconnect A, connect A]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/service/InputRouteTest.kt",
+      "testName": "keysAndQueuedPacketsCannotReachThePreviousReceiver",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected:<[wifi, hid]> but was:<[wifi, hid, wifi]>",
+      "negativeCase": "java.lang.AssertionError: expected:<[wifi, hid]> but was:<[wifi, hid, wifi]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/BluetoothPanelTest.kt",
+      "testName": "profileErrorsAreDistinctFromEmptyListAndDisableHostSelection",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: Failed to assert the following: (is not enabled)\nSemantics of the node:\nNode #9 at (l=0.0, t=124.0, r=600.0, b=176.0)px\nFocused = 'false'\nRole = 'Button'\nText = '[PC, Connect]'\nActions = [OnClick, RequestFocus, SetTextSubstitution, Sh",
+      "negativeCase": "java.lang.AssertionError: Failed to assert the following: (is not enabled)"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/BluetoothPanelTest.kt",
+      "testName": "revocationDuringEnumerationDoesNotReturnPartialResults",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: expected null, but was:<{}>",
+      "negativeCase": "java.lang.AssertionError: expected null, but was:<{}>"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/BluetoothPanelTest.kt",
+      "testName": "refreshReplacesEmptyListWithoutConnectingAndRetryUsesIdentity",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: Assert failed: The component is not displayed!",
+      "negativeCase": "java.lang.AssertionError: Assert failed: The component is not displayed!"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/BluetoothPanelTest.kt",
+      "testName": "headerAndDialogAgreeAndDisconnectDisablesOldHost",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle :app:testDebugUnitTest --tests *Hid*Test --tests *BluetoothPanelTest --tests *InputRouteTest | java.lang.AssertionError: Failed: assertDoesNotExist.\nReason: Did not expect any node but found '1' node that satisfies: (Text + EditableText contains 'Connected' (ignoreCase: false))\nNode found:\nNode #57 at (l=0.0, t=224.0, r=600.0, b=276.0)px\nRole = 'Button'",
+      "negativeCase": "java.lang.AssertionError: Failed: assertDoesNotExist."
+    }
+  ],
+  "mutationSpotCheck": {
+    "performed": true,
+    "killed": true,
+    "description": "Combined isolated faults: extend deadline, ignore rejection and release failure, retain cancelled selection, omit release, count failed reports, ignore permission and mode, disable refresh and disconnect, allow unavailable controls and leak simulated keys. All 17 tests failed."
+  }
+}
