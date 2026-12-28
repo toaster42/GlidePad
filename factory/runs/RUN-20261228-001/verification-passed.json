@@ -1,0 +1,158 @@
+{
+  "runId": "RUN-20261228-001",
+  "specPath": "factory/specs/SPEC-008-cloud-sync-reliability.md",
+  "specSha256": "8b632a4ccd11fc7a11166454291fe56fdc124a8b14afa181d625fa9fc69757f8",
+  "revision": "df026456da4355f42ef1645e58a73ca5c3a5731a",
+  "verifiedAtUtc": "2026-12-28T20:50:45.128934+00:00",
+  "reviewerApproved": true,
+  "qaApproved": true,
+  "jvm": {
+    "tests": 115,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "commands": [
+    {
+      "name": "build",
+      "command": ".\\gradlew.bat --max-workers=2 :app:assembleDebug :app:testDebugUnitTest",
+      "exitCode": 0
+    },
+    {
+      "name": "test",
+      "command": ".\\gradlew.bat --max-workers=2 :app:assembleDebug :app:testDebugUnitTest",
+      "exitCode": 0
+    },
+    {
+      "name": "lint",
+      "command": "python -B -c \"import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8'),filename=str(p)) for p in pathlib.Path('.').glob('*.py')]\"",
+      "exitCode": 0
+    },
+    {
+      "name": "sync",
+      "command": "python -B tools/sync_receivers.py --check",
+      "exitCode": 0
+    },
+    {
+      "name": "contracts",
+      "command": "python -B -m unittest discover -s tests -p test_receiver_contracts.py",
+      "exitCode": 0
+    },
+    {
+      "name": "diff",
+      "command": "git diff --check main..HEAD",
+      "exitCode": 0
+    }
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "status": "pass",
+      "evidence": "CloudCollectionTest and CloudSyncStatusTest verify loading, cached versus server empty, pending metadata including persisted pending and server recovery."
+    },
+    {
+      "id": "AC-2",
+      "status": "pass",
+      "evidence": "CloudCollectionTest verifies transient retention, listener replacement, permission denial and recovery with server confirmation. CloudDocumentsTest catches malformed macro and profile records independently."
+    },
+    {
+      "id": "AC-3",
+      "status": "pass",
+      "evidence": "CloudCollectionTest verifies pending writes, duplicate suppression, original document retries and ignored late outcomes. CloudSyncStatusTest verifies pending and retry controls."
+    },
+    {
+      "id": "AC-4",
+      "status": "pass",
+      "evidence": "CloudCollectionTest covers stale forms, listener callbacks, signed-out state and A-to-B-to-A writes. AuthLifecycleTest covers credential and coroutine cancellation and sign-out cleanup ordering."
+    },
+    {
+      "id": "AC-5",
+      "status": "pass",
+      "evidence": "CloudSyncStatusTest verifies shared status controls and both signed-out screen bindings, including local macros and device settings. README and architecture guide updated."
+    },
+    {
+      "id": "AC-6",
+      "status": "pass",
+      "evidence": "Debug assembly, 115 JVM tests with no skips, AST, receiver sync and six offline contracts passed. No live Firebase access."
+    }
+  ],
+  "testOracles": [
+    {
+      "file": "app/src/test/java/com/example/AuthLifecycleTest.kt",
+      "testName": "cleanupFailureLeavesTheSessionCleared",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle tests with deliberate faults: java.lang.AssertionError: expected null, but was:<A>",
+      "negativeCase": "java.lang.AssertionError: expected null, but was:<A>"
+    },
+    {
+      "file": "app/src/test/java/com/example/AuthLifecycleTest.kt",
+      "testName": "credentialDismissalIsPreservedAndCoroutineCancellationPropagates",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle tests with deliberate faults: java.lang.AssertionError: expected same:<java.util.concurrent.CancellationException: Cancelled> was not:<null>",
+      "negativeCase": "java.lang.AssertionError: expected same:<java.util.concurrent.CancellationException: Cancelled> was not:<null>"
+    },
+    {
+      "file": "app/src/test/java/com/example/CloudCollectionTest.kt",
+      "testName": "snapshotMetadataAndErrorsAreDistinctAndRetryReplacesListener",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle tests with deliberate faults: java.lang.AssertionError: expected:<[macro]> but was:<[]>",
+      "negativeCase": "java.lang.AssertionError: expected:<[macro]> but was:<[]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/CloudCollectionTest.kt",
+      "testName": "writesDeduplicateAndRetryTheOriginalDocument",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle tests with deliberate faults: java.lang.AssertionError: expected:<[document-1, document-1]> but was:<[document-1]>",
+      "negativeCase": "java.lang.AssertionError: expected:<[document-1, document-1]> but was:<[document-1]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/CloudCollectionTest.kt",
+      "testName": "oldAccountRowsAndWriteCompletionsCannotSurviveReturningToSameUid",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle tests with deliberate faults: java.lang.AssertionError: expected:<0> but was:<1>",
+      "negativeCase": "java.lang.AssertionError: expected:<0> but was:<1>"
+    },
+    {
+      "file": "app/src/test/java/com/example/CloudCollectionTest.kt",
+      "testName": "obsoleteSnapshotsAndErrorsCannotReplaceTheNewAccountsRows",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle tests with deliberate faults: java.lang.AssertionError: expected:<[current B]> but was:<[]>",
+      "negativeCase": "java.lang.AssertionError: expected:<[current B]> but was:<[]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/CloudDocumentsTest.kt",
+      "testName": "malformedMacroAndProfileDoNotDiscardTheirValidNeighbors",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle tests with deliberate faults: java.lang.AssertionError: expected:<[Existing macro]> but was:<[Bad keys, Existing macro]>",
+      "negativeCase": "java.lang.AssertionError: expected:<[Existing macro]> but was:<[Bad keys, Existing macro]>"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/CloudSyncStatusTest.kt",
+      "testName": "signedOutScreensRetainBuiltInMacrosAndDeviceSettings",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle tests with deliberate faults: java.lang.AssertionError: Assert failed: The component is not displayed!",
+      "negativeCase": "java.lang.AssertionError: Assert failed: The component is not displayed!"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/CloudSyncStatusTest.kt",
+      "testName": "collectionViewsDistinguishCachedEmptyAndServerEmptyAndExposeRetry",
+      "redStateObserved": true,
+      "passAfterFix": true,
+      "redStateEvidence": "Isolated Gradle tests with deliberate faults: java.lang.AssertionError: Assert failed: The component is not displayed! Final noncached pending regression also failed at CloudSyncStatusTest.kt:54 when tested with the previous status component.",
+      "negativeCase": "java.lang.AssertionError: Assert failed: The component is not displayed!"
+    }
+  ],
+  "mutationSpotCheck": {
+    "performed": true,
+    "killed": true,
+    "description": "Nine tests failed under deliberately broken behavior in an isolated copy."
+  }
+}
