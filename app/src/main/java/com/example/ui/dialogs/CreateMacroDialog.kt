@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -62,7 +61,6 @@ fun CreateMacroDialog(
     var actionType by remember { mutableStateOf("KEYBOARD") }
     var shortcutText by remember { mutableStateOf("Ctrl, Shift, Esc") }
     var targetPayload by remember { mutableStateOf("") }
-    var isSaving by remember { mutableStateOf(false) }
 
     val actionTypes = listOf(
         "KEYBOARD" to "Shortcut",
@@ -71,7 +69,7 @@ fun CreateMacroDialog(
     )
 
     AlertDialog(
-        onDismissRequest = { if (!isSaving) onDismiss() },
+        onDismissRequest = onDismiss,
         title = {
             Text(
                 text = "New Cloud Macro",
@@ -218,30 +216,17 @@ fun CreateMacroDialog(
                         targetPayload = targetPayload.trim()
                     )
 
-                    isSaving = true
-                    viewModel.saveCloudMacro(macro) { success, error ->
-                        isSaving = false
-                        if (success) {
-                            Toast.makeText(context, "Macro saved to cloud!", Toast.LENGTH_SHORT).show()
-                            onDismiss()
-                        } else {
-                            Toast.makeText(context, "Error: ${error ?: "Save failed"}", Toast.LENGTH_LONG).show()
-                        }
-                    }
+                    viewModel.saveCloudMacro(macro)
+                    onDismiss()
                 },
-                enabled = !isSaving,
                 colors = ButtonDefaults.buttonColors(containerColor = NeonCyan),
                 modifier = Modifier.testTag("confirm_create_macro_button")
             ) {
-                if (isSaving) {
-                    CircularProgressIndicator(color = SurfaceDark800, modifier = Modifier.height(16.dp))
-                } else {
-                    Text("Add to Cloud Deck", color = SurfaceDark800, fontWeight = FontWeight.Bold)
-                }
+                Text("Add to Cloud Deck", color = SurfaceDark800, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSaving) {
+            TextButton(onClick = onDismiss) {
                 Text("Cancel", color = TextSecondary)
             }
         },

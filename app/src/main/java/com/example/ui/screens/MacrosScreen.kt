@@ -73,6 +73,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.repository.CloudCollectionState
+import com.example.ui.components.CloudSyncStatus
 import com.example.MainViewModel
 import com.example.model.MacroItem
 import com.example.ui.theme.AccentAmber
@@ -105,13 +107,16 @@ fun MacrosScreen(
 ) {
     val context = LocalContext.current
     val currentUser by viewModel.currentUser.collectAsState()
-    val cloudMacros by viewModel.cloudMacros.collectAsState()
+    val cloudAccount by viewModel.cloudAccount.collectAsState()
+    val collectedSync by viewModel.macrosSync.state.collectAsState()
+    val sync = collectedSync.takeIf { it.account === cloudAccount } ?: CloudCollectionState(account = cloudAccount)
+    val cloudMacros = sync.rows
 
     var selectedCategoryIndex by remember { mutableIntStateOf(0) } // 0: Wi-Fi PC Power & Launch, 1: Keyboard Shortcuts
 
     var showUrlDialog by remember { mutableStateOf(false) }
     var showWolDialog by remember { mutableStateOf(false) }
-    var showCreateMacroDialog by remember { mutableStateOf(false) }
+    var showCreateMacroDialog by remember(cloudAccount) { mutableStateOf(false) }
     var customUrlInput by remember { mutableStateOf("https://") }
     var wolMacInput by remember { mutableStateOf(viewModel.preferencesManager.getSavedMacAddress()) }
 
@@ -341,7 +346,7 @@ fun MacrosScreen(
                             color = ElectricBlue
                         )
                         Text(
-                            text = if (currentUser != null) "Cloud Synced (${cloudMacros.size} custom)" else "Local Shortcuts",
+                            text = if (currentUser != null) "Cloud Macros (${cloudMacros.size} custom)" else "Local Shortcuts",
                             fontSize = 11.sp,
                             color = TextSecondary
                         )
@@ -369,6 +374,8 @@ fun MacrosScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
+                CloudSyncStatus(sync, viewModel.macrosSync::retryRead, viewModel.macrosSync::retryWrites)
+
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -380,7 +387,7 @@ fun MacrosScreen(
                         CloudMacroCard(
                             macro = macro,
                             onClick = { viewModel.executeCloudMacro(macro) },
-                            onDelete = { viewModel.deleteCloudMacro(macro.id) { } }
+                            onDelete = { viewModel.deleteCloudMacro(macro) }
                         )
                     }
 
@@ -509,7 +516,7 @@ fun MacrosScreen(
         )
     }
 
-    if (showCreateMacroDialog) {
+    if (showCreateMacroDialog && cloudAccount != null) {
         CreateMacroDialog(
             viewModel = viewModel,
             onDismiss = { showCreateMacroDialog = false }

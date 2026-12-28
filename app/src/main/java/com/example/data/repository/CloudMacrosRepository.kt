@@ -4,6 +4,9 @@ import android.content.Context
 import android.util.Log
 import com.example.model.CloudMacro
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.MetadataChanges
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -26,9 +29,9 @@ class CloudMacrosRepository(private val context: Context) {
      * @param userId Authenticated user UID.
      * @return Hot flow of macro items ordered by [CloudMacro.sortOrder].
      */
-    fun observeMacros(userId: String): Flow<List<CloudMacro>> = callbackFlow {
+    internal fun observeMacros(userId: String): Flow<CloudSnapshot<CloudMacro>> = callbackFlow {
         if (userId.isBlank()) {
-            trySend(emptyList())
+            trySend(CloudSnapshot.Error(true))
             close()
             return@callbackFlow
         }
@@ -36,10 +39,14 @@ class CloudMacrosRepository(private val context: Context) {
         val ref = firestore.collection("users").document(userId).collection("macros")
             .orderBy("sortOrder")
 
-        val listener: ListenerRegistration = ref.addSnapshotListener { snapshot, error ->
+        val listener: ListenerRegistration = ref.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) {
                 Log.w("CloudMacrosRepo", "Listen failed", error)
-                trySend(emptyList())
+                trySend(CloudSnapshot.Error(
+                    error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                        error.code == FirebaseFirestoreException.Code.UNAUTHENTICATED
+                ))
+                close()
                 return@addSnapshotListener
             }
 
@@ -48,8 +55,12 @@ class CloudMacrosRepository(private val context: Context) {
                     try {
                         val label = doc.getString("label") ?: return@mapNotNull null
                         val description = doc.getString("description") ?: ""
-                        @Suppress("UNCHECKED_CAST")
-                        val shortcutKeys = doc.get("shortcutKeys") as? List<String> ?: emptyList()
+                        val rawKeys = doc.get("shortcutKeys")
+                        val shortcutKeys = when (rawKeys) {
+                            null -> emptyList()
+                            is List<*> -> rawKeys.map { it as? String ?: return@mapNotNull null }
+                            else -> return@mapNotNull null
+                        }
                         val actionType = doc.getString("actionType") ?: "KEYBOARD"
                         val targetPayload = doc.getString("targetPayload") ?: ""
                         val sortOrder = doc.getLong("sortOrder")?.toInt() ?: 0
@@ -68,7 +79,7 @@ class CloudMacrosRepository(private val context: Context) {
                         null
                     }
                 }
-                trySend(macros)
+                trySend(CloudSnapshot.Data(macros, snapshot.metadata.isFromCache, snapshot.metadata.hasPendingWrites()))
             }
         }
 
@@ -92,6 +103,8 @@ class CloudMacrosRepository(private val context: Context) {
             }
             docRef.set(macro.toMap()).await()
             Result.success(docRef.id)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.e("CloudMacrosRepo", "Failed to save macro", e)
             Result.failure(e)
@@ -110,6 +123,8 @@ class CloudMacrosRepository(private val context: Context) {
                 .collection("macros").document(macroId)
                 .delete().await()
             Result.success(Unit)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Log.e("CloudMacrosRepo", "Failed to delete macro", e)
             Result.failure(e)

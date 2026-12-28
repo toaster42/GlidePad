@@ -198,6 +198,10 @@ GlidePad uses a compact, low-overhead JSON-over-UDP datagram protocol.
 
 ## Google Sign-In & Play App Signing Setup
 
+Custom macros and saved PC profiles sync after you sign in. The app labels cached data when a server snapshot is unavailable. An empty offline cache does not mean your cloud collection is empty. Built-in macros, device settings, and local control remain available while signed out.
+
+You can close the editor while a save or delete waits for Firestore. Pending changes sync when service returns. If the server rejects a change, use **Retry failed changes**. Use **Refresh cloud data** after a read failure. If access is denied, check that you are signed into the intended account before refreshing. Signing out or switching accounts clears the previous account’s rows from the app.
+
 If cloud synchronization fails with:
 ```
 Sign-in error: [16] Account reauth failed

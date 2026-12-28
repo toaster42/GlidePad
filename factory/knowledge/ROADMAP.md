@@ -1,6 +1,6 @@
 # GlidePad Development Roadmap (Now / Next / Later)
 
-_Updated 2026-12-27. Tagged **`v0.2.0`**. [Android CI](https://github.com/toaster42/GlidePad/actions/runs/52174356577) passed on `main` at `f2c5f1e`._
+_Updated 2026-12-28. Latest tag **`v0.2.0`**. [PR #10](https://github.com/toaster42/GlidePad/pull/10) merged at `b7753aa`. Follow [post-merge Android CI](https://github.com/toaster42/GlidePad/actions/runs/52380600869)._
 
 ## Shipped (for context)
 
@@ -21,13 +21,16 @@ _Updated 2026-12-27. Tagged **`v0.2.0`**. [Android CI](https://github.com/toaste
 
 The [batched scroll fix](../runs/RUN-20261227-003/release-packet.md) merged in [PR #9](https://github.com/toaster42/GlidePad/pull/9). The annotated tag points to merge commit `f2c5f1e`.
 
+## Merged for v0.3.0
+
+- [SPEC-007 Bluetooth HID reliability and host switching](../specs/SPEC-007-bluetooth-hid-reliability.md) merged in PR #10. Physical Bluetooth validation remains outstanding.
+
 ## Now (v0.3.0)
 
-[**SPEC-007 - Bluetooth HID reliability and host switching**](../specs/SPEC-007-bluetooth-hid-reliability.md) [resumed](../runs/RUN-20261227-004/resumed.json) with Gate 1 preserved. The local implementation covers host handoff, timeouts, paired-device refresh and recovery controls. See the [recovery matrix](../runs/RUN-20261227-004/recovery-matrix.md). Physical validation remains separate.
+- [SPEC-008 Cloud macros and Firebase sync reliability](../specs/SPEC-008-cloud-sync-reliability.md) is in intake. The proposed scope covers cached data, pending writes and account isolation.
 
 ## Next (v0.3.0 backlog)
 
-- **Cloud macros & Firebase sync hardening**: Improve offline behavior, error handling, and unit test coverage across `CloudMacrosRepository`, `PcProfilesRepository`, and `AuthManager`.
 - **Release hygiene**: Automate release notes generation from merged PRs/specs and consider aligning or documenting `versionName` (`6.0`) vs. Git release tags (`v0.x.y`).
 
 ## Later (quarter+)

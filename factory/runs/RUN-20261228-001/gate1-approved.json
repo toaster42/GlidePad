@@ -1,0 +1,10 @@
+{
+    "runId":  "RUN-20261228-001",
+    "specPath":  "factory/specs/SPEC-008-cloud-sync-reliability.md",
+    "specSha256":  "8b632a4ccd11fc7a11166454291fe56fdc124a8b14afa181d625fa9fc69757f8",
+    "targetProject":  ".",
+    "approvedAtUtc":  "2026-12-28T20:38:38Z",
+    "approvalMode":  "standard",
+    "decisionBasis":  "human",
+    "approvedBy":  "user"
+}
