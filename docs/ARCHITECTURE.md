@@ -83,6 +83,8 @@ Connection and release requests each have a 15-second deadline. During handoff t
 
 Pair hosts in Android settings. Activity resume, permission results and **Refresh** rebuild the bonded list, including names, before publishing it to the dialog. Permission loss discards partial results and clears the link. Registration has a 15-second timeout. The dialog reads the same status label as the header. **Retry** is available after failure only for a selected host still in the list, and rechecks the bond before connecting. Refresh alone never requests a connection.
 
+`InputRoute` directs keyboard and gesture shortcuts to one transport. Wi-Fi commands capture the current selection before being queued and check it again before sending. A transport change invalidates queued work even if the user immediately reselects Wi-Fi. Discovery and heartbeat traffic remain separate from input.
+
 ### 2.4. Adaptive UI, Layout & Float Mode (`com.example.ui.layout`, `com.example.ui.components`)
 - **`WindowLayoutPolicy` (`com.example.ui.layout.WindowLayoutPolicy`)**:
   - Pure window-size policy resolving `LayoutMode` (`COMPACT`, `EXPANDED`, or `FLOAT`) from dp dimensions:

@@ -112,6 +112,8 @@ Use **Refresh** after turning Bluetooth on, granting permission or changing pair
 
 When switching computers, wait for the new host to appear as connected. GlidePad drops input during handoff. Switching transports or losing permission requires a new selection. GlidePad does not automatically reconnect in the background.
 
+Keystrokes and supported shortcuts go only to the selected transport. Bulk text, clipboard, macros, URL and system commands, and Wake-on-LAN require Wi-Fi mode. Simulator mode keeps input local.
+
 ### 2. Python PC Receiver (Host)
 
 For touchpad and keyboard control, save [the standalone v2.3 script](glidepad_receiver_v2_3.py) on your PC or copy it from the app. The receiver accepts input and system commands over UDP. Use a trusted private LAN only and never forward this port to the internet.

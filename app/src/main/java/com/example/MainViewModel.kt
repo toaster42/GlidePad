@@ -103,7 +103,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val bluetoothManager = BluetoothHidManager(application)
 
     /** Wi-Fi UDP streaming client manager. */
-    val networkManager = NetworkStreamManager(application)
+    val networkManager = NetworkStreamManager(application, bluetoothManager.inputRoute)
 
     /** Controller coordinating automatic size-driven and manual Float touchpad mode. */
     val floatModeController = FloatModeController()
@@ -433,68 +433,68 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             GestureAction.MIDDLE_CLICK -> sendMouse(4, 0, 0, 0)
             GestureAction.SHOW_DESKTOP -> {
                 // Win + D (Win modifier: 0x08, D keycode: 0x07)
-                bluetoothManager.sendKeyboardReport(0x08.toByte(), 0x07.toByte())
-                networkManager.sendKeyPacket(listOf("Win", "d"), "hotkey")
+                sendKey(0x08.toByte(), 0x07.toByte(), listOf("Win", "d"), "hotkey")
             }
             GestureAction.TASK_VIEW -> {
                 // Win + Tab (Win: 0x08, Tab: 0x2B)
-                bluetoothManager.sendKeyboardReport(0x08.toByte(), 0x2B.toByte())
-                networkManager.sendKeyPacket(listOf("Win", "Tab"), "hotkey")
+                sendKey(0x08.toByte(), 0x2B.toByte(), listOf("Win", "Tab"), "hotkey")
             }
             GestureAction.CYCLE_APPS_FORWARD -> {
                 // Alt + Tab (Alt: 0x04, Tab: 0x2B)
-                bluetoothManager.sendKeyboardReport(0x04.toByte(), 0x2B.toByte())
-                networkManager.sendKeyPacket(listOf("Alt", "Tab"), "hotkey")
+                sendKey(0x04.toByte(), 0x2B.toByte(), listOf("Alt", "Tab"), "hotkey")
             }
             GestureAction.CYCLE_APPS_BACKWARD -> {
                 // Alt + Shift + Tab (Alt: 0x04, Shift: 0x02, Tab: 0x2B)
-                bluetoothManager.sendKeyboardReport(0x06.toByte(), 0x2B.toByte())
-                networkManager.sendKeyPacket(listOf("Alt", "Shift", "Tab"), "hotkey")
+                sendKey(0x06.toByte(), 0x2B.toByte(), listOf("Alt", "Shift", "Tab"), "hotkey")
             }
             GestureAction.SEARCH -> {
-                bluetoothManager.sendKeyboardReport(0x08.toByte(), 0x16.toByte()) // Win + S
-                networkManager.sendKeyPacket(listOf("Win", "s"), "hotkey")
+                sendKey(0x08.toByte(), 0x16.toByte(), listOf("Win", "s"), "hotkey")
             }
             GestureAction.ACTION_CENTER -> {
-                bluetoothManager.sendKeyboardReport(0x08.toByte(), 0x04.toByte()) // Win + A
-                networkManager.sendKeyPacket(listOf("Win", "a"), "hotkey")
+                sendKey(0x08.toByte(), 0x04.toByte(), listOf("Win", "a"), "hotkey")
             }
             GestureAction.SWITCH_DESKTOP_LEFT -> {
                 // Ctrl + Win + Left (Ctrl: 0x01, Win: 0x08 -> 0x09, Left arrow: 0x50)
-                bluetoothManager.sendKeyboardReport(0x09.toByte(), 0x50.toByte())
-                networkManager.sendKeyPacket(listOf("Ctrl", "Win", "Left"), "hotkey")
+                sendKey(0x09.toByte(), 0x50.toByte(), listOf("Ctrl", "Win", "Left"), "hotkey")
             }
             GestureAction.SWITCH_DESKTOP_RIGHT -> {
-                bluetoothManager.sendKeyboardReport(0x09.toByte(), 0x4F.toByte()) // Ctrl + Win + Right
-                networkManager.sendKeyPacket(listOf("Ctrl", "Win", "Right"), "hotkey")
+                sendKey(0x09.toByte(), 0x4F.toByte(), listOf("Ctrl", "Win", "Right"), "hotkey")
             }
             GestureAction.SCREENSHOT -> {
-                bluetoothManager.sendKeyboardReport(0x0A.toByte(), 0x16.toByte()) // Win + Shift + S
-                networkManager.sendKeyPacket(listOf("Win", "Shift", "s"), "hotkey")
+                sendKey(0x0A.toByte(), 0x16.toByte(), listOf("Win", "Shift", "s"), "hotkey")
             }
             GestureAction.LOCK_PC -> {
-                bluetoothManager.sendKeyboardReport(0x08.toByte(), 0x0F.toByte()) // Win + L
-                networkManager.sendKeyPacket(listOf("Win", "l"), "hotkey")
+                sendKey(0x08.toByte(), 0x0F.toByte(), listOf("Win", "l"), "hotkey")
             }
             GestureAction.MUTE -> {
                 // Consumer Volume Mute (0x7F keycode or consumer)
-                bluetoothManager.sendKeyboardReport(0, 0x7F.toByte())
-                networkManager.sendKeyPacket(listOf("AudioMute"), "media")
+                sendKey(0, 0x7F.toByte(), listOf("AudioMute"), "media")
             }
             GestureAction.VOLUME_UP -> {
-                bluetoothManager.sendKeyboardReport(0, 0x80.toByte())
-                networkManager.sendKeyPacket(listOf("AudioVolUp"), "media")
+                sendKey(0, 0x80.toByte(), listOf("AudioVolUp"), "media")
             }
             GestureAction.VOLUME_DOWN -> {
-                bluetoothManager.sendKeyboardReport(0, 0x81.toByte())
-                networkManager.sendKeyPacket(listOf("AudioVolDown"), "media")
+                sendKey(0, 0x81.toByte(), listOf("AudioVolDown"), "media")
             }
-            GestureAction.PLAY_PAUSE -> {
+            GestureAction.PLAY_PAUSE -> if (bluetoothManager.inputRoute.wifiActive) {
                 networkManager.sendKeyPacket(listOf("MediaPlayPause"), "media")
                 bluetoothManager.recordPacketSent("MEDIA PLAY/PAUSE")
             }
             else -> {}
         }
+    }
+
+    private fun requireWifiMode(): Boolean {
+        if (bluetoothManager.inputRoute.wifiActive) return true
+        _virtualScreen.value = _virtualScreen.value.copy(recentGestureNotification = "Requires Wi-Fi mode")
+        return false
+    }
+
+    private fun sendKey(modifiers: Byte, code: Byte, keys: List<String>, action: String) {
+        bluetoothManager.inputRoute.key(
+            hid = { bluetoothManager.sendKeyboardReport(modifiers, code) },
+            wifi = { networkManager.sendKeyPacket(keys, action) }
+        )
     }
 
     /**
@@ -526,8 +526,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_altHeld.value) modifierMask = (modifierMask.toInt() or 0x04).toByte()
         if (_winHeld.value) modifierMask = (modifierMask.toInt() or 0x08).toByte()
 
-        bluetoothManager.sendKeyboardReport(modifierMask, hidCode)
-        networkManager.sendKeyPacket(listOf(keyLabel), "key")
+        sendKey(modifierMask, hidCode, listOf(keyLabel), "key")
 
         _virtualScreen.value = _virtualScreen.value.copy(
             recentGestureNotification = "Key: $keyLabel"
@@ -540,6 +539,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * @param text Text string to type on the target computer.
      */
     fun sendTextDirect(text: String) {
+        if (!requireWifiMode()) return
         if (text.isBlank()) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         networkManager.sendKeyPacket(listOf(text), "text")
@@ -555,6 +555,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * @param macro Macro descriptor item containing key chords or actions.
      */
     fun executeMacro(macro: MacroItem) {
+        if (!requireWifiMode()) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         networkManager.sendKeyPacket(macro.shortcutKeys, "macro")
         bluetoothManager.recordPacketSent("MACRO: ${macro.label} (${macro.description})")
@@ -739,6 +740,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * @param url Web URL to open on the PC host.
      */
     fun openUrlOnPc(url: String) {
+        if (!requireWifiMode()) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         networkManager.sendOpenUrl(url)
         bluetoothManager.recordPacketSent("OPEN URL: $url")
@@ -754,6 +756,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * @param displayLabel Human-readable notification banner text.
      */
     fun sendSystemCmdToPc(command: String, displayLabel: String) {
+        if (!requireWifiMode()) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         networkManager.sendSystemCommand(command)
         bluetoothManager.recordPacketSent("SYSTEM CMD: $command")
@@ -768,6 +771,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * @param macAddress Target PC network card MAC address string.
      */
     fun sendWakeOnLan(macAddress: String) {
+        if (!requireWifiMode()) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         preferencesManager.setSavedMacAddress(macAddress)
         networkManager.sendWakeOnLan(macAddress)
@@ -783,6 +787,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * @param text Text string to send.
      */
     fun sendClipboardTextToPc(text: String) {
+        if (!requireWifiMode()) return
         if (text.isBlank()) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         networkManager.sendTextDirect(text)
@@ -874,6 +879,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * @param macro Cloud macro instance to run.
      */
     fun executeCloudMacro(macro: CloudMacro) {
+        if (!requireWifiMode()) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         when (macro.actionType) {
             "URL" -> {

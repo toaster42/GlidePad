@@ -40,6 +40,7 @@ class BluetoothHidManager(private val context: Context) {
     val bluetoothAdapter: BluetoothAdapter? = bluetoothManager?.adapter
 
     private var hidDevice: BluetoothHidDevice? = null
+    internal val inputRoute = InputRoute(ConnectionMode.BLUETOOTH_HID)
     private val handler = Handler(Looper.getMainLooper())
     private var listener: BluetoothProfile.ServiceListener? = null
     private var link: HidLink<BluetoothDevice>? = null
@@ -323,6 +324,7 @@ class BluetoothHidManager(private val context: Context) {
 
     @Synchronized
     fun close() {
+        inputRoute.select(ConnectionMode.SIMULATION)
         if (closed) return
         closed = true
         reset("No PC Connected")
@@ -405,6 +407,7 @@ class BluetoothHidManager(private val context: Context) {
      */
     @Synchronized
     fun setSimulationMode() {
+        inputRoute.select(ConnectionMode.SIMULATION)
         if (inBluetooth) disconnect()
         _stats.value = _stats.value.copy(
             connectionMode = ConnectionMode.SIMULATION,
@@ -422,6 +425,7 @@ class BluetoothHidManager(private val context: Context) {
      */
     @Synchronized
     fun setWifiMode(pcIp: String, serverName: String = "") {
+        inputRoute.select(ConnectionMode.LOCAL_WIFI)
         if (inBluetooth) disconnect()
         val label = if (serverName.isNotBlank() && serverName != "GlidePad PC") {
             "$serverName ($pcIp)"
@@ -480,6 +484,7 @@ class BluetoothHidManager(private val context: Context) {
      */
     @Synchronized
     fun setBluetoothMode() {
+        inputRoute.select(ConnectionMode.BLUETOOTH_HID)
         _stats.value = _stats.value.copy(
             connectionMode = ConnectionMode.BLUETOOTH_HID,
             connectionStatus = ConnectionStatus.DISCONNECTED,
