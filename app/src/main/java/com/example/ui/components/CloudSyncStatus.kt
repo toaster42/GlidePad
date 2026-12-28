@@ -19,7 +19,6 @@ internal fun CloudSyncStatus(state: CloudCollectionState<*>, retryRead: () -> Un
         snapshot == null -> "Loading from cloud…"
         snapshot.cached && snapshot.rows.isEmpty() -> "No cloud data available offline"
         snapshot.cached -> "Showing cached data"
-        snapshot.pending -> "Waiting to sync"
         snapshot.rows.isEmpty() -> "No items saved"
         else -> "Up to date"
     }
@@ -27,6 +26,8 @@ internal fun CloudSyncStatus(state: CloudCollectionState<*>, retryRead: () -> Un
         Text(label, color = TextSecondary, fontSize = 11.sp)
         if (state.pendingWrites > 0) {
             Text("Changes waiting to sync (${state.pendingWrites})", color = TextSecondary, fontSize = 11.sp)
+        } else if (snapshot?.pending == true) {
+            Text("Changes waiting to sync", color = TextSecondary, fontSize = 11.sp)
         }
         if (state.failedWrites > 0) {
             TextButton(onClick = retryWrites) { Text("Retry failed changes (${state.failedWrites})") }
