@@ -19,6 +19,7 @@ internal fun CloudSyncStatus(state: CloudCollectionState<*>, retryRead: () -> Un
         snapshot == null -> "Loading from cloud…"
         snapshot.cached && snapshot.rows.isEmpty() -> "No cloud data available offline"
         snapshot.cached -> "Showing cached data"
+        snapshot.pending || state.pendingWrites > 0 -> "Showing local changes"
         snapshot.rows.isEmpty() -> "No items saved"
         else -> "Up to date"
     }
