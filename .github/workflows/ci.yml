@@ -37,6 +37,9 @@ jobs:
       - name: Run offline receiver contract tests
         run: python -B -m unittest discover -s tests -p test_receiver_contracts.py
 
+      - name: Run offline release preflight tests
+        run: python -B -m unittest discover -s tests -p test_release_preflight.py
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
         with:

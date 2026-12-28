@@ -3,19 +3,83 @@ name: Build and Release Android APK
 on:
   push:
     tags:
-      - 'v*' # Triggers whenever you push a version tag like v1.0.0
-  workflow_dispatch: # Allows manual triggering from the GitHub website
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Full commit SHA to preview
+        required: true
+        type: string
+      base:
+        description: Published base tag for the release notes
+        required: true
+        default: v0.2.0
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.event_name == 'push' && 'publish' || github.run_id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  build:
+  preview:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: write # Grants permission to create GitHub Releases
-
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Generate release preview
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          BASE: ${{ inputs.base }}
+        run: python -B tools/release_preflight.py notes --base "$BASE" --candidate "$CANDIDATE" --output release-notes.md
+      - uses: actions/upload-artifact@v6
+        with:
+          name: glidepad-release-preview
+          path: release-notes.md
+          if-no-files-found: error
+
+  build:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Check release signing and install keystore
+        run: |
+          python -B tools/release_preflight.py require-signing
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/glidepad-release.jks"
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Prepare candidate metadata
+        run: |
+          baseline=factory/releases/android-upgrade-baseline.json
+          base=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag"])' "$baseline")
+          mkdir release-bundle
+          python -B tools/release_preflight.py notes --base "$base" --candidate "$(git rev-parse HEAD)" --output release-bundle/release-notes.md
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -53,45 +117,73 @@ jobs:
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
 
-      - name: Setup release keystore
-        run: |
-          if [ ! -f my-upload-key.jks ] && [ ! -f app/my-upload-key.jks ]; then
-            if [ -n "$KEYSTORE_BASE64" ]; then
-              echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-            else
-              echo "Generating release keystore for CI..."
-              keytool -genkey -v -keystore my-upload-key.jks -storepass "${STORE_PASSWORD:-android}" -alias "${KEY_ALIAS:-upload}" -keypass "${KEY_PASSWORD:-android}" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GlidePad Release,O=GlidePad,C=US"
-            fi
-          fi
-          # Ensure keystore is present at both repository root and app/ directory for Gradle resolution
-          if [ -f my-upload-key.jks ]; then
-            cp my-upload-key.jks app/my-upload-key.jks
-          fi
-          if [ -f app/my-upload-key.jks ]; then
-            cp app/my-upload-key.jks my-upload-key.jks
-          fi
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || 'android' }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'android' }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'upload' }}
-
       - name: Build Release APK
         run: ./gradlew assembleRelease
         env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || 'android' }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'android' }}
-          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PATH: ${{ runner.temp }}/glidepad-release.jks
 
-      - name: Upload Release APK Artifact
+      - name: Verify APK compatibility
+        run: |
+          sdkmanager "build-tools;36.0.0"
+          sdk_bin="$ANDROID_HOME/build-tools/36.0.0"
+          cp app/build/outputs/apk/release/app-release.apk release-bundle/
+          python -B tools/release_preflight.py verify --candidate "$(git rev-parse HEAD)" \
+            --apk release-bundle/app-release.apk --notes release-bundle/release-notes.md \
+            --baseline factory/releases/android-upgrade-baseline.json --evidence release-bundle/release-evidence.json \
+            --apksigner "$sdk_bin/apksigner" --aapt2 "$sdk_bin/aapt2"
+
+      - name: Upload verified release bundle
         uses: actions/upload-artifact@v6
         with:
           name: glidepad-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          path: release-bundle/
+          if-no-files-found: error
 
-      - name: Upload APK to GitHub Release
-        uses: softprops/action-gh-release@v3
-        if: startsWith(github.ref, 'refs/tags/')
+  publish:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
         with:
-          files: app/build/outputs/apk/release/app-release.apk
-          generate_release_notes: true
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v6
+        with:
+          name: glidepad-release-apk
+          path: release-bundle
+      - name: Check bundle and current release baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          candidate=$(git rev-parse HEAD)
+          python -B tools/release_preflight.py check-bundle --candidate "$candidate" \
+            --apk release-bundle/app-release.apk --notes release-bundle/release-notes.md \
+            --evidence release-bundle/release-evidence.json
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          baseline=$(python -c 'import json; print(json.load(open("factory/releases/android-upgrade-baseline.json"))["tag"])')
+          if [ "$latest" != "$baseline" ]; then
+            echo "Upgrade baseline does not match the latest published release." >&2
+            exit 1
+          fi
+          tag_ref="refs/tags/$GITHUB_REF_NAME"
+          refs=$(git ls-remote origin "$tag_ref" "$tag_ref^{}")
+          tagged_commit=$(printf '%s\n' "$refs" | awk -v ref="$tag_ref" '$2 == ref { direct=$1 } $2 == ref "^{}" { peeled=$1 } END { print peeled ? peeled : direct }')
+          if [ "$tagged_commit" != "$candidate" ]; then
+            echo "The release tag has moved since the candidate was built." >&2
+            exit 1
+          fi
+      - name: Publish verified APK and notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file release-bundle/release-notes.md \
+            release-bundle/app-release.apk release-bundle/release-evidence.json

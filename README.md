@@ -236,6 +236,8 @@ When an app is distributed via the Google Play Store, **Google Play App Signing*
 
 ## Building & Testing
 
+For release preparation, see the [Android release guide](docs/ANDROID_RELEASE.md). Git release tags and Android version fields are tracked separately. The release preflight checks the published package and signing certificate plus an increased Android versionCode.
+
 For development, clone the repository and run the commands below from its root.
 
 ```bash

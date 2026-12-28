@@ -1,6 +1,6 @@
 # GlidePad Development Roadmap (Now / Next / Later)
 
-_Updated 2026-12-28. Latest tag **`v0.2.0`**. [PR #10](https://github.com/toaster42/GlidePad/pull/10) merged at `b7753aa`. Follow [post-merge Android CI](https://github.com/toaster42/GlidePad/actions/runs/52380600869)._
+_Updated 2026-12-28. Latest tag **`v0.2.0`**. [PR #11](https://github.com/toaster42/GlidePad/pull/11) merged at `acfed1a`. Follow [post-merge Android CI](https://github.com/toaster42/GlidePad/actions/runs/52388337966)._
 
 ## Shipped (for context)
 
@@ -24,14 +24,11 @@ The [batched scroll fix](../runs/RUN-20261227-003/release-packet.md) merged in [
 ## Merged for v0.3.0
 
 - [SPEC-007 Bluetooth HID reliability and host switching](../specs/SPEC-007-bluetooth-hid-reliability.md) merged in PR #10. Physical Bluetooth validation remains outstanding.
+- [SPEC-008 Cloud macros and Firebase sync reliability](../specs/SPEC-008-cloud-sync-reliability.md) merged in PR #11. Live Firebase and the Android credential picker remain unverified.
 
 ## Now (v0.3.0)
 
-- [SPEC-008 Cloud macros and Firebase sync reliability](../specs/SPEC-008-cloud-sync-reliability.md) is in local verification. The implementation covers cached data, pending writes and account isolation.
-
-## Next (v0.3.0 backlog)
-
-- **Release hygiene**: Automate release notes generation from merged PRs/specs and consider aligning or documenting `versionName` (`6.0`) vs. Git release tags (`v0.x.y`).
+- [SPEC-009 Release preparation and signing checks](../specs/SPEC-009-release-preparation-and-signing-checks.md) is in local verification. It adds a release preview, reproducible notes, and APK signing and upgrade checks.
 
 ## Later (quarter+)
 
@@ -41,7 +38,7 @@ The [batched scroll fix](../runs/RUN-20261227-003/release-packet.md) merged in [
 ## Risks / Dependencies
 
 - **Edge-to-edge / Float mode regression (`P-04`)**: Any changes to `Theme.kt` or `MainActivity.kt` must preserve un-padded `BoxWithConstraints` measurement and IME visibility gating (per `AGENTS.md`).
-- **Android signing** requires checking certificate continuity because the release workflow can generate a temporary key.
+- **Android signing** requires certificate continuity with the latest published APK. See the [Android release guide](../../docs/ANDROID_RELEASE.md).
 - **CI vs. local verification**: Full suite covers `.\gradlew.bat :app:assembleDebug`, `.\gradlew.bat :app:testDebugUnitTest`, Python AST lint, and `test_receiver_integration.py`.
 
 ## Open Questions
