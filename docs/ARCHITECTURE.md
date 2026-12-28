@@ -108,3 +108,7 @@ Pair hosts in Android settings. Activity resume, permission results and **Refres
 - **Local Storage**: `PreferencesManager` uses Jetpack `DataStore` to persist sensitivity, acceleration curves, gesture bindings, and theme preferences.
 - **Cloud Storage**: `CloudMacrosRepository` and `PcProfilesRepository` persist user macro decks and saved target PC profiles to Firebase Firestore, protected under user-scoped security rules (`users/{userId}/...`).
 - **Authentication**: `AuthManager` implements Google Sign-In through Android Jetpack `CredentialManager` (`GetSignInWithGoogleOption`).
+
+`CloudCollection` scopes each listener and write tracker to one sign-in session. The repositories include Firestore metadata-only events so the UI can distinguish cached data, pending changes and confirmed server data. Transient listener errors preserve the current account’s last snapshot. After an access denial, the collection waits for server confirmation before showing data again.
+
+Firestore retains responsibility for offline writes. The app tracks acknowledgments and reports failures without holding the editor open. A retry uses the same document ID, and repeated submissions of a pending operation are coalesced. Session changes clear visible rows and operation feedback and detach active listeners. Late callbacks from an earlier session are ignored.

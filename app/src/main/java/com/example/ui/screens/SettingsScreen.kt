@@ -84,6 +84,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.repository.CloudCollectionState
+import com.example.ui.components.CloudSyncStatus
 import com.example.MainViewModel
 import com.example.model.AccelerationProfile
 import com.example.model.GestureAction
@@ -124,11 +126,14 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val currentUser by viewModel.currentUser.collectAsState()
-    val savedProfiles by viewModel.savedProfiles.collectAsState()
+    val cloudAccount by viewModel.cloudAccount.collectAsState()
+    val collectedSync by viewModel.profilesSync.state.collectAsState()
+    val sync = collectedSync.takeIf { it.account === cloudAccount } ?: CloudCollectionState(account = cloudAccount)
+    val savedProfiles = sync.rows
     val syncMessage by viewModel.syncMessage.collectAsState()
 
     var selectedGestureForEdit by remember { mutableStateOf<GestureType?>(null) }
-    var showSaveProfileDialog by remember { mutableStateOf(false) }
+    var showSaveProfileDialog by remember(cloudAccount) { mutableStateOf(false) }
     var showFeedbackDialog by remember { mutableStateOf(false) }
     var showErrorReportDialog by remember { mutableStateOf(false) }
     var isSigningIn by remember { mutableStateOf(false) }
@@ -212,16 +217,6 @@ fun SettingsScreen(
                                 color = TextPrimary
                             )
                         }
-                        if (currentUser != null) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(NeonCyan.copy(alpha = 0.15f))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            ) {
-                                Text("Synced", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -238,8 +233,8 @@ fun SettingsScreen(
                                 isSigningIn = true
                                 viewModel.signInWithGoogle(context) { success, error ->
                                     isSigningIn = false
-                                    if (!success) {
-                                        Toast.makeText(context, "Sign-in failed: ${error ?: "Unknown error"}", Toast.LENGTH_SHORT).show()
+                                    if (!success && error != null) {
+                                        Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             },
@@ -326,13 +321,8 @@ fun SettingsScreen(
                             }
                         }
 
-                        if (savedProfiles.isEmpty()) {
-                            Text(
-                                text = "No PC profiles saved yet. Click 'Save Current' to store your PC IP (${viewModel.networkManager.pcIpAddress}) and tuning profile in the cloud.",
-                                fontSize = 11.sp,
-                                color = TextMuted
-                            )
-                        } else {
+                        CloudSyncStatus(sync, { viewModel.profilesSync.retryRead(cloudAccount) }, { viewModel.profilesSync.retryWrites(cloudAccount) })
+                        if (savedProfiles.isNotEmpty()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 savedProfiles.forEach { profile ->
                                     Row(
@@ -354,7 +344,7 @@ fun SettingsScreen(
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Button(
-                                                onClick = { viewModel.applyPcProfile(profile) },
+                                                onClick = { viewModel.applyPcProfile(cloudAccount, profile) },
                                                 colors = ButtonDefaults.buttonColors(containerColor = NeonCyan.copy(alpha = 0.2f)),
                                                 shape = RoundedCornerShape(6.dp),
                                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
@@ -366,7 +356,7 @@ fun SettingsScreen(
                                             }
                                             Spacer(modifier = Modifier.width(6.dp))
                                             IconButton(
-                                                onClick = { viewModel.deletePcProfile(profile.id) { } },
+                                                onClick = { viewModel.deletePcProfile(cloudAccount, profile) },
                                                 modifier = Modifier.size(28.dp)
                                             ) {
                                                 Icon(Icons.Default.Delete, contentDescription = "Delete", tint = TextMuted, modifier = Modifier.size(16.dp))
@@ -1044,9 +1034,10 @@ fun SettingsScreen(
         )
     }
 
-    if (showSaveProfileDialog) {
+    if (showSaveProfileDialog && cloudAccount != null) {
         SavePcProfileDialog(
             viewModel = viewModel,
+            account = cloudAccount,
             onDismiss = { showSaveProfileDialog = false }
         )
     }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.MainViewModel
+import com.example.data.repository.CloudAccount
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.SurfaceDark700
 import com.example.ui.theme.SurfaceDark800
@@ -40,16 +40,16 @@ import com.example.ui.theme.TextSecondary
  * @param onDismiss Callback invoked when the dialog is dismissed.
  */
 @Composable
-fun SavePcProfileDialog(
+internal fun SavePcProfileDialog(
     viewModel: MainViewModel,
+    account: CloudAccount?,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     var profileName by remember { mutableStateOf("") }
-    var isSaving by remember { mutableStateOf(false) }
 
     AlertDialog(
-        onDismissRequest = { if (!isSaving) onDismiss() },
+        onDismissRequest = onDismiss,
         title = {
             Text(
                 text = "Save Current PC Profile",
@@ -90,32 +90,18 @@ fun SavePcProfileDialog(
                         Toast.makeText(context, "Please enter a profile name", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
-                    isSaving = true
-                    viewModel.saveCurrentAsPcProfile(profileName.trim()) { success, error ->
-                        isSaving = false
-                        if (success) {
-                            Toast.makeText(context, "Profile saved to cloud!", Toast.LENGTH_SHORT).show()
-                            onDismiss()
-                        } else {
-                            Toast.makeText(context, "Error: ${error ?: "Save failed"}", Toast.LENGTH_LONG).show()
-                        }
-                    }
+                    viewModel.saveCurrentAsPcProfile(account, profileName.trim())
+                    onDismiss()
                 },
-                enabled = !isSaving,
                 colors = ButtonDefaults.buttonColors(containerColor = NeonCyan),
                 modifier = Modifier.testTag("confirm_save_profile_button")
             ) {
-                if (isSaving) {
-                    CircularProgressIndicator(color = SurfaceDark800, modifier = Modifier.height(16.dp))
-                } else {
-                    Text("Save Profile", color = SurfaceDark800, fontWeight = FontWeight.Bold)
-                }
+                Text("Save Profile", color = SurfaceDark800, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(
-                onClick = onDismiss,
-                enabled = !isSaving
+                onClick = onDismiss
             ) {
                 Text("Cancel", color = TextSecondary)
             }

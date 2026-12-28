@@ -6,6 +6,8 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.PreferencesManager
+import com.example.data.repository.CloudAccount
+import com.example.data.repository.CloudCollection
 import com.example.data.repository.CloudMacrosRepository
 import com.example.data.repository.ErrorReportsRepository
 import com.example.data.repository.FeedbackRepository
@@ -30,7 +32,8 @@ import com.example.service.HapticFeedbackHelper
 import com.example.service.NetworkStreamManager
 import com.example.ui.layout.FloatModeController
 import com.google.firebase.auth.FirebaseUser
-import kotlinx.coroutines.Job
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -137,23 +140,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** State flow observing the currently authenticated Firebase user, or null. */
     val currentUser: StateFlow<FirebaseUser?> = authManager.currentUser
 
-    private val _cloudMacros = MutableStateFlow<List<CloudMacro>>(emptyList())
-
-    /** Cloud-synchronized quick macros for the signed-in user. */
-    val cloudMacros: StateFlow<List<CloudMacro>> = _cloudMacros.asStateFlow()
-
-    private val _savedProfiles = MutableStateFlow<List<SavedPcProfile>>(emptyList())
-
-    /** Cloud-synchronized PC sensitivity profiles for the signed-in user. */
-    val savedProfiles: StateFlow<List<SavedPcProfile>> = _savedProfiles.asStateFlow()
+    internal val cloudAccount = authManager.account
+    internal val macrosSync = CloudCollection(viewModelScope, cloudAccount, cloudMacrosRepo::observeMacros)
+    internal val profilesSync = CloudCollection(viewModelScope, cloudAccount, pcProfilesRepo::observeProfiles)
 
     private val _syncMessage = MutableStateFlow<String?>(null)
 
     /** Transient snackbar or status notification string from cloud sync operations. */
     val syncMessage: StateFlow<String?> = _syncMessage.asStateFlow()
-
-    private var macroSyncJob: Job? = null
-    private var profileSyncJob: Job? = null
 
     /** Flow exposing active touchpad sensitivity, acceleration, and gesture mapping settings. */
     val settings: StateFlow<TouchpadSettings> = preferencesManager.settings
@@ -307,29 +301,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         if (savedModeStr == ConnectionMode.LOCAL_WIFI.name) {
             networkManager.startHeartbeat()
-        }
-
-        // Cloud sync lifecycle when user signs in or out
-        viewModelScope.launch {
-            currentUser.collect { user ->
-                macroSyncJob?.cancel()
-                profileSyncJob?.cancel()
-                if (user != null) {
-                    macroSyncJob = viewModelScope.launch {
-                        cloudMacrosRepo.observeMacros(user.uid).collect { macros ->
-                            _cloudMacros.value = macros
-                        }
-                    }
-                    profileSyncJob = viewModelScope.launch {
-                        pcProfilesRepo.observeProfiles(user.uid).collect { profiles ->
-                            _savedProfiles.value = profiles
-                        }
-                    }
-                } else {
-                    _cloudMacros.value = emptyList()
-                    _savedProfiles.value = emptyList()
-                }
-            }
         }
 
         bluetoothManager.initialize()
@@ -809,10 +780,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (result.isSuccess) {
                 _syncMessage.value = "Signed in as ${result.getOrNull()?.email}"
                 onResult(true, null)
-            } else {
-                val errorMsg = result.exceptionOrNull()?.message ?: "Sign-in failed"
+            } else if (result.exceptionOrNull() !is GetCredentialCancellationException) {
+                val errorMsg = "Could not sign in. Please try again."
                 _syncMessage.value = "Sign-in error: $errorMsg"
                 onResult(false, errorMsg)
+            } else {
+                onResult(false, null)
             }
         }
     }
@@ -824,8 +797,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun signOut(context: Context) {
         viewModelScope.launch {
-            authManager.signOut(context)
-            _syncMessage.value = "Signed out from Google Account"
+            val result = authManager.signOut(context)
+            _syncMessage.value = when {
+                authManager.currentUser.value != null -> "Could not sign out. Please try again."
+                result.isFailure -> "Signed out. Android could not clear saved sign-in credentials."
+                else -> "Signed out from Google Account"
+            }
         }
     }
 
@@ -836,41 +813,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _syncMessage.value = null
     }
 
-    /**
-     * Saves or updates a custom macro definition in Cloud Firestore for the signed-in user.
-     *
-     * @param macro Cloud macro descriptor.
-     * @param onComplete Callback returning success flag and optional error string.
-     */
-    fun saveCloudMacro(macro: CloudMacro, onComplete: (Boolean, String?) -> Unit) {
-        val user = currentUser.value
-        if (user == null) {
-            onComplete(false, "Must be signed in to sync macros")
-            return
-        }
-        viewModelScope.launch {
-            val res = cloudMacrosRepo.saveMacro(user.uid, macro)
-            if (res.isSuccess) {
-                _syncMessage.value = "Saved macro \"${macro.label}\" to cloud"
-                onComplete(true, null)
-            } else {
-                onComplete(false, res.exceptionOrNull()?.message)
-            }
-        }
+    internal fun saveCloudMacro(origin: CloudAccount?, macro: CloudMacro) {
+        val document = if (macro.id.isBlank()) macro.copy(id = UUID.randomUUID().toString()) else macro
+        macrosSync.write(origin, "save" to macro) { uid -> cloudMacrosRepo.saveMacro(uid, document) }
     }
 
-    /**
-     * Deletes a cloud-stored macro definition from Cloud Firestore.
-     *
-     * @param macroId Unique identifier of the macro document.
-     * @param onComplete Callback with success boolean.
-     */
-    fun deleteCloudMacro(macroId: String, onComplete: (Boolean) -> Unit) {
-        val user = currentUser.value ?: return
-        viewModelScope.launch {
-            val res = cloudMacrosRepo.deleteMacro(user.uid, macroId)
-            onComplete(res.isSuccess)
-        }
+    internal fun deleteCloudMacro(origin: CloudAccount?, macro: CloudMacro) {
+        if (!macrosSync.contains(origin, macro)) return
+        macrosSync.write(origin, "delete" to macro.id) { uid -> cloudMacrosRepo.deleteMacro(uid, macro.id) }
     }
 
     /**
@@ -878,7 +828,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      *
      * @param macro Cloud macro instance to run.
      */
-    fun executeCloudMacro(macro: CloudMacro) {
+    internal fun executeCloudMacro(origin: CloudAccount?, macro: CloudMacro) {
+        if (!macrosSync.contains(origin, macro)) return
         if (!requireWifiMode()) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         when (macro.actionType) {
@@ -900,18 +851,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /**
-     * Snapshots the active PC connection and touchpad sensitivity settings into a named Cloud Firestore profile.
-     *
-     * @param name Descriptive profile name (e.g. "Workstation Desktop", "MacBook Pro").
-     * @param onComplete Callback with success flag and optional error message.
-     */
-    fun saveCurrentAsPcProfile(name: String, onComplete: (Boolean, String?) -> Unit) {
-        val user = currentUser.value
-        if (user == null) {
-            onComplete(false, "Must be signed in to sync PC profiles")
-            return
-        }
+    internal fun saveCurrentAsPcProfile(origin: CloudAccount?, name: String) {
         val currentSettings = settings.value
         val profile = SavedPcProfile(
             name = name,
@@ -922,29 +862,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             accelerationMultiplier = currentSettings.accelerationMultiplier.toDouble(),
             accelerationProfile = currentSettings.accelerationProfile.name
         )
-        viewModelScope.launch {
-            val res = pcProfilesRepo.saveProfile(user.uid, profile)
-            if (res.isSuccess) {
-                _syncMessage.value = "Saved profile \"$name\" to cloud"
-                onComplete(true, null)
-            } else {
-                onComplete(false, res.exceptionOrNull()?.message)
-            }
-        }
+        val document = profile.copy(id = UUID.randomUUID().toString())
+        profilesSync.write(origin, "save" to profile) { uid -> pcProfilesRepo.saveProfile(uid, document) }
     }
 
-    /**
-     * Deletes a saved PC profile from Cloud Firestore.
-     *
-     * @param profileId Unique document ID of the profile.
-     * @param onComplete Callback with success boolean.
-     */
-    fun deletePcProfile(profileId: String, onComplete: (Boolean) -> Unit) {
-        val user = currentUser.value ?: return
-        viewModelScope.launch {
-            val res = pcProfilesRepo.deleteProfile(user.uid, profileId)
-            onComplete(res.isSuccess)
-        }
+    internal fun deletePcProfile(origin: CloudAccount?, profile: SavedPcProfile) {
+        if (!profilesSync.contains(origin, profile)) return
+        profilesSync.write(origin, "delete" to profile.id) { uid -> pcProfilesRepo.deleteProfile(uid, profile.id) }
     }
 
     /**
@@ -952,7 +876,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      *
      * @param profile PC profile to apply.
      */
-    fun applyPcProfile(profile: SavedPcProfile) {
+    internal fun applyPcProfile(origin: CloudAccount?, profile: SavedPcProfile) {
+        if (!profilesSync.contains(origin, profile)) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         preferencesManager.setSavedPcIp(profile.ipAddress)
         networkManager.pcIpAddress = profile.ipAddress
@@ -1086,6 +1011,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun exitFloatMode() = floatModeController.exitFloat()
 
     override fun onCleared() {
+        authManager.close()
         bluetoothManager.close()
         super.onCleared()
     }

@@ -1,0 +1,55 @@
+{
+  "newTestFiles": [
+    "app/src/test/java/com/example/AuthLifecycleTest.kt",
+    "app/src/test/java/com/example/CloudCollectionTest.kt",
+    "app/src/test/java/com/example/CloudDocumentsTest.kt",
+    "app/src/test/java/com/example/ui/CloudSyncStatusTest.kt"
+  ],
+  "newTestFunctions": [
+    {
+      "file": "app/src/test/java/com/example/AuthLifecycleTest.kt",
+      "testName": "cleanupFailureLeavesTheSessionCleared",
+      "name": "cleanupFailureLeavesTheSessionCleared"
+    },
+    {
+      "file": "app/src/test/java/com/example/AuthLifecycleTest.kt",
+      "testName": "credentialDismissalIsPreservedAndCoroutineCancellationPropagates",
+      "name": "credentialDismissalIsPreservedAndCoroutineCancellationPropagates"
+    },
+    {
+      "file": "app/src/test/java/com/example/CloudCollectionTest.kt",
+      "testName": "snapshotMetadataAndErrorsAreDistinctAndRetryReplacesListener",
+      "name": "snapshotMetadataAndErrorsAreDistinctAndRetryReplacesListener"
+    },
+    {
+      "file": "app/src/test/java/com/example/CloudCollectionTest.kt",
+      "testName": "writesDeduplicateAndRetryTheOriginalDocument",
+      "name": "writesDeduplicateAndRetryTheOriginalDocument"
+    },
+    {
+      "file": "app/src/test/java/com/example/CloudCollectionTest.kt",
+      "testName": "oldAccountRowsAndWriteCompletionsCannotSurviveReturningToSameUid",
+      "name": "oldAccountRowsAndWriteCompletionsCannotSurviveReturningToSameUid"
+    },
+    {
+      "file": "app/src/test/java/com/example/CloudCollectionTest.kt",
+      "testName": "obsoleteSnapshotsAndErrorsCannotReplaceTheNewAccountsRows",
+      "name": "obsoleteSnapshotsAndErrorsCannotReplaceTheNewAccountsRows"
+    },
+    {
+      "file": "app/src/test/java/com/example/CloudDocumentsTest.kt",
+      "testName": "malformedMacroAndProfileDoNotDiscardTheirValidNeighbors",
+      "name": "malformedMacroAndProfileDoNotDiscardTheirValidNeighbors"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/CloudSyncStatusTest.kt",
+      "testName": "signedOutScreensRetainBuiltInMacrosAndDeviceSettings",
+      "name": "signedOutScreensRetainBuiltInMacrosAndDeviceSettings"
+    },
+    {
+      "file": "app/src/test/java/com/example/ui/CloudSyncStatusTest.kt",
+      "testName": "collectionViewsDistinguishCachedEmptyAndServerEmptyAndExposeRetry",
+      "name": "collectionViewsDistinguishCachedEmptyAndServerEmptyAndExposeRetry"
+    }
+  ]
+}

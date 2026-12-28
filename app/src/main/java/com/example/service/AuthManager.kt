@@ -11,6 +11,8 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.example.data.repository.CloudAccount
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,12 +38,29 @@ class AuthManager(private val context: Context) {
     /** Reactive stream of the currently authenticated [FirebaseUser], or `null` if signed out. */
     val currentUser: StateFlow<FirebaseUser?> = _currentUser.asStateFlow()
 
+    private val _account = MutableStateFlow<CloudAccount?>(null)
+    internal val account = _account.asStateFlow()
+    private var listener: FirebaseAuth.AuthStateListener? = null
+
+    private fun publish(user: FirebaseUser?) {
+        if (_account.value?.uid != user?.uid) _account.value = user?.let { CloudAccount(it.uid) }
+        _currentUser.value = user
+    }
+
+    fun close() {
+        listener?.let { auth.removeAuthStateListener(it) }
+        listener = null
+        publish(null)
+    }
+
     init {
         try {
-            _currentUser.value = auth.currentUser
-            auth.addAuthStateListener { firebaseAuth ->
-                _currentUser.value = firebaseAuth.currentUser
+            publish(auth.currentUser)
+            val observer = FirebaseAuth.AuthStateListener { firebaseAuth ->
+                if (listener != null) publish(firebaseAuth.currentUser)
             }
+            listener = observer
+            auth.addAuthStateListener(observer)
         } catch (e: Exception) {
             Log.w("AuthManager", "Firebase Auth init failed", e)
         }
@@ -54,7 +73,7 @@ class AuthManager(private val context: Context) {
      * @return [Result] containing the signed-in [FirebaseUser] on success, or the thrown exception on failure.
      */
     suspend fun signInWithGoogle(activityContext: Context): Result<FirebaseUser> {
-        return try {
+        return authResult {
             val credentialManager = CredentialManager.create(activityContext)
             val serverClientId = activityContext.getString(R.string.default_web_client_id)
 
@@ -74,11 +93,7 @@ class AuthManager(private val context: Context) {
             val authCredential = GoogleAuthProvider.getCredential(idToken, null)
             val authResult = auth.signInWithCredential(authCredential).await()
             val user = authResult.user ?: throw IllegalStateException("Signed in user is null")
-            _currentUser.value = user
-            Result.success(user)
-        } catch (e: Exception) {
-            Log.e("AuthManager", "Sign-in with Google failed", e)
-            Result.failure(e)
+            user
         }
     }
 
@@ -89,15 +104,30 @@ class AuthManager(private val context: Context) {
      * @return [Result] indicating success or containing any exception encountered during sign-out.
      */
     suspend fun signOut(activityContext: Context): Result<Unit> {
-        return try {
-            auth.signOut()
-            val credentialManager = CredentialManager.create(activityContext)
-            credentialManager.clearCredentialState(ClearCredentialStateRequest())
-            _currentUser.value = null
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Log.e("AuthManager", "Sign-out failed", e)
-            Result.failure(e)
-        }
+        return finishSignOut(
+            signOut = { auth.signOut() },
+            clearSession = { publish(null) },
+            clearCredentials = {
+                CredentialManager.create(activityContext).clearCredentialState(ClearCredentialStateRequest())
+            }
+        )
     }
+}
+
+internal suspend fun <T> authResult(action: suspend () -> T): Result<T> = try {
+    Result.success(action())
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Result.failure(failure)
+}
+
+internal suspend fun finishSignOut(
+    signOut: () -> Unit,
+    clearSession: () -> Unit,
+    clearCredentials: suspend () -> Unit
+): Result<Unit> = authResult {
+    signOut()
+    clearSession()
+    clearCredentials()
 }
