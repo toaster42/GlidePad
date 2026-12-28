@@ -13,7 +13,6 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.example.data.repository.CloudAccount
 import kotlinx.coroutines.CancellationException
-import androidx.credentials.exceptions.GetCredentialCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,7 +73,7 @@ class AuthManager(private val context: Context) {
      * @return [Result] containing the signed-in [FirebaseUser] on success, or the thrown exception on failure.
      */
     suspend fun signInWithGoogle(activityContext: Context): Result<FirebaseUser> {
-        return try {
+        return authResult {
             val credentialManager = CredentialManager.create(activityContext)
             val serverClientId = activityContext.getString(R.string.default_web_client_id)
 
@@ -94,14 +93,7 @@ class AuthManager(private val context: Context) {
             val authCredential = GoogleAuthProvider.getCredential(idToken, null)
             val authResult = auth.signInWithCredential(authCredential).await()
             val user = authResult.user ?: throw IllegalStateException("Signed in user is null")
-            Result.success(user)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (cancelled: GetCredentialCancellationException) {
-            Result.failure(cancelled)
-        } catch (e: Exception) {
-            Log.e("AuthManager", "Sign-in with Google failed", e)
-            Result.failure(e)
+            user
         }
     }
 
@@ -112,17 +104,30 @@ class AuthManager(private val context: Context) {
      * @return [Result] indicating success or containing any exception encountered during sign-out.
      */
     suspend fun signOut(activityContext: Context): Result<Unit> {
-        return try {
-            auth.signOut()
-            publish(null)
-            val credentialManager = CredentialManager.create(activityContext)
-            credentialManager.clearCredentialState(ClearCredentialStateRequest())
-            Result.success(Unit)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (e: Exception) {
-            Log.e("AuthManager", "Sign-out failed", e)
-            Result.failure(e)
-        }
+        return finishSignOut(
+            signOut = { auth.signOut() },
+            clearSession = { publish(null) },
+            clearCredentials = {
+                CredentialManager.create(activityContext).clearCredentialState(ClearCredentialStateRequest())
+            }
+        )
     }
+}
+
+internal suspend fun <T> authResult(action: suspend () -> T): Result<T> = try {
+    Result.success(action())
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Result.failure(failure)
+}
+
+internal suspend fun finishSignOut(
+    signOut: () -> Unit,
+    clearSession: () -> Unit,
+    clearCredentials: suspend () -> Unit
+): Result<Unit> = authResult {
+    signOut()
+    clearSession()
+    clearCredentials()
 }

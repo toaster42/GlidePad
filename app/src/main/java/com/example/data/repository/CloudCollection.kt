@@ -62,15 +62,15 @@ internal class CloudCollection<T>(
         if (next != null) listen(next)
     }
 
-    fun retryRead() {
-        val current = account.value ?: return
+    fun retryRead(current: CloudAccount?) {
+        if (current == null || current !== account.value) return
         if (_state.value.account !== current || _state.value.error == null) return
         _state.value = _state.value.copy(error = null)
         listen(current)
     }
 
-    fun contains(row: T): Boolean =
-        _state.value.account === account.value && _state.value.rows.any { it === row }
+    fun contains(origin: CloudAccount?, row: T): Boolean =
+        origin != null && origin === account.value && origin === _state.value.account && row in _state.value.rows
 
     private fun listen(current: CloudAccount) {
         listener?.cancel()
@@ -104,14 +104,14 @@ internal class CloudCollection<T>(
     }
 
     /** A matching pending operation is deduplicated. Explicit retries reuse its original closure. */
-    fun write(key: Any, action: suspend (String) -> Result<*>) {
-        val current = account.value ?: return
+    fun write(current: CloudAccount?, key: Any, action: suspend (String) -> Result<*>) {
+        if (current == null || current !== account.value) return
         if (_state.value.account !== current || key in pending) return
         startWrite(current, key, failed[key] ?: { action(current.uid) })
     }
 
-    fun retryWrites() {
-        val current = account.value ?: return
+    fun retryWrites(current: CloudAccount?) {
+        if (current == null || current !== account.value) return
         if (_state.value.account !== current) return
         failed.toMap().forEach { (key, action) -> startWrite(current, key, action) }
     }

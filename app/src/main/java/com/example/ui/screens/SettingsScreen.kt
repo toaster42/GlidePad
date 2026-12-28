@@ -217,16 +217,6 @@ fun SettingsScreen(
                                 color = TextPrimary
                             )
                         }
-                        if (currentUser != null) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(NeonCyan.copy(alpha = 0.15f))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            ) {
-                                Text("Synced", color = NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -331,7 +321,7 @@ fun SettingsScreen(
                             }
                         }
 
-                        CloudSyncStatus(sync, viewModel.profilesSync::retryRead, viewModel.profilesSync::retryWrites)
+                        CloudSyncStatus(sync, { viewModel.profilesSync.retryRead(cloudAccount) }, { viewModel.profilesSync.retryWrites(cloudAccount) })
                         if (savedProfiles.isNotEmpty()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 savedProfiles.forEach { profile ->
@@ -354,7 +344,7 @@ fun SettingsScreen(
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Button(
-                                                onClick = { viewModel.applyPcProfile(profile) },
+                                                onClick = { viewModel.applyPcProfile(cloudAccount, profile) },
                                                 colors = ButtonDefaults.buttonColors(containerColor = NeonCyan.copy(alpha = 0.2f)),
                                                 shape = RoundedCornerShape(6.dp),
                                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
@@ -366,7 +356,7 @@ fun SettingsScreen(
                                             }
                                             Spacer(modifier = Modifier.width(6.dp))
                                             IconButton(
-                                                onClick = { viewModel.deletePcProfile(profile) },
+                                                onClick = { viewModel.deletePcProfile(cloudAccount, profile) },
                                                 modifier = Modifier.size(28.dp)
                                             ) {
                                                 Icon(Icons.Default.Delete, contentDescription = "Delete", tint = TextMuted, modifier = Modifier.size(16.dp))
@@ -1047,6 +1037,7 @@ fun SettingsScreen(
     if (showSaveProfileDialog && cloudAccount != null) {
         SavePcProfileDialog(
             viewModel = viewModel,
+            account = cloudAccount,
             onDismiss = { showSaveProfileDialog = false }
         )
     }

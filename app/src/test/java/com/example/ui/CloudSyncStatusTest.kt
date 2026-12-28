@@ -1,14 +1,20 @@
 package com.example.ui
 
+import android.app.Application
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import com.example.MainViewModel
+import com.example.model.TouchpadSettings
 import com.example.data.repository.CloudAccount
 import com.example.data.repository.CloudCollectionState
 import com.example.data.repository.CloudSnapshot
 import com.example.ui.components.CloudSyncStatus
+import com.example.ui.screens.MacrosScreen
+import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -18,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w640dp-h980dp")
 class CloudSyncStatusTest {
     @get:Rule val rule = createComposeRule()
 
@@ -46,5 +52,24 @@ class CloudSyncStatusTest {
         rule.onNodeWithText("Retry failed changes (1)").performClick()
         assertEquals(1, readRetries)
         assertEquals(1, writeRetries)
+    }
+
+    @Test fun signedOutScreensRetainBuiltInMacrosAndDeviceSettings() {
+        val showSettings = mutableStateOf(false)
+        rule.setContent {
+            val model = androidx.compose.runtime.remember {
+                MainViewModel(ApplicationProvider.getApplicationContext<Application>())
+            }
+            MyApplicationTheme {
+                if (showSettings.value) SettingsScreen(model, TouchpadSettings()) else MacrosScreen(model)
+            }
+        }
+        rule.onNodeWithText("Desktop Shortcuts").performClick()
+        rule.onNodeWithText("Sign in to sync").assertIsDisplayed()
+        rule.onNodeWithText("Copy").assertIsDisplayed()
+        showSettings.value = true
+        rule.onNodeWithText("Cloud Sync & Profiles").assertIsDisplayed()
+        rule.onNodeWithText("Pointer Sensitivity").assertIsDisplayed()
+        rule.onNodeWithText("Synced").assertDoesNotExist()
     }
 }

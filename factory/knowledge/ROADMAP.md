@@ -27,7 +27,7 @@ The [batched scroll fix](../runs/RUN-20261227-003/release-packet.md) merged in [
 
 ## Now (v0.3.0)
 
-- [SPEC-008 Cloud macros and Firebase sync reliability](../specs/SPEC-008-cloud-sync-reliability.md) is in intake. The proposed scope covers cached data, pending writes and account isolation.
+- [SPEC-008 Cloud macros and Firebase sync reliability](../specs/SPEC-008-cloud-sync-reliability.md) is in local verification. The implementation covers cached data, pending writes and account isolation.
 
 ## Next (v0.3.0 backlog)
 

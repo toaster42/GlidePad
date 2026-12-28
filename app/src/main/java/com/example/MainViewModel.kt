@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.PreferencesManager
+import com.example.data.repository.CloudAccount
 import com.example.data.repository.CloudCollection
 import com.example.data.repository.CloudMacrosRepository
 import com.example.data.repository.ErrorReportsRepository
@@ -812,14 +813,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _syncMessage.value = null
     }
 
-    fun saveCloudMacro(macro: CloudMacro) {
+    internal fun saveCloudMacro(origin: CloudAccount?, macro: CloudMacro) {
         val document = if (macro.id.isBlank()) macro.copy(id = UUID.randomUUID().toString()) else macro
-        macrosSync.write("save" to macro) { uid -> cloudMacrosRepo.saveMacro(uid, document) }
+        macrosSync.write(origin, "save" to macro) { uid -> cloudMacrosRepo.saveMacro(uid, document) }
     }
 
-    fun deleteCloudMacro(macro: CloudMacro) {
-        if (!macrosSync.contains(macro)) return
-        macrosSync.write("delete" to macro.id) { uid -> cloudMacrosRepo.deleteMacro(uid, macro.id) }
+    internal fun deleteCloudMacro(origin: CloudAccount?, macro: CloudMacro) {
+        if (!macrosSync.contains(origin, macro)) return
+        macrosSync.write(origin, "delete" to macro.id) { uid -> cloudMacrosRepo.deleteMacro(uid, macro.id) }
     }
 
     /**
@@ -827,8 +828,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      *
      * @param macro Cloud macro instance to run.
      */
-    fun executeCloudMacro(macro: CloudMacro) {
-        if (!macrosSync.contains(macro)) return
+    internal fun executeCloudMacro(origin: CloudAccount?, macro: CloudMacro) {
+        if (!macrosSync.contains(origin, macro)) return
         if (!requireWifiMode()) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         when (macro.actionType) {
@@ -850,7 +851,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun saveCurrentAsPcProfile(name: String) {
+    internal fun saveCurrentAsPcProfile(origin: CloudAccount?, name: String) {
         val currentSettings = settings.value
         val profile = SavedPcProfile(
             name = name,
@@ -862,12 +863,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             accelerationProfile = currentSettings.accelerationProfile.name
         )
         val document = profile.copy(id = UUID.randomUUID().toString())
-        profilesSync.write("save" to profile) { uid -> pcProfilesRepo.saveProfile(uid, document) }
+        profilesSync.write(origin, "save" to profile) { uid -> pcProfilesRepo.saveProfile(uid, document) }
     }
 
-    fun deletePcProfile(profile: SavedPcProfile) {
-        if (!profilesSync.contains(profile)) return
-        profilesSync.write("delete" to profile.id) { uid -> pcProfilesRepo.deleteProfile(uid, profile.id) }
+    internal fun deletePcProfile(origin: CloudAccount?, profile: SavedPcProfile) {
+        if (!profilesSync.contains(origin, profile)) return
+        profilesSync.write(origin, "delete" to profile.id) { uid -> pcProfilesRepo.deleteProfile(uid, profile.id) }
     }
 
     /**
@@ -875,8 +876,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      *
      * @param profile PC profile to apply.
      */
-    fun applyPcProfile(profile: SavedPcProfile) {
-        if (!profilesSync.contains(profile)) return
+    internal fun applyPcProfile(origin: CloudAccount?, profile: SavedPcProfile) {
+        if (!profilesSync.contains(origin, profile)) return
         hapticHelper.gestureTriggered(settings.value.hapticLevel)
         preferencesManager.setSavedPcIp(profile.ipAddress)
         networkManager.pcIpAddress = profile.ipAddress

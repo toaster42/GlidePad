@@ -7,6 +7,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runCurrent
@@ -38,8 +40,8 @@ class CloudCollectionTest {
         events.emit(CloudSnapshot.Error(false))
         assertEquals(listOf("macro"), collection.state.value.rows)
         assertTrue(collection.state.value.snapshot!!.pending)
-        collection.retryRead()
-        collection.retryRead()
+        collection.retryRead(auth.value)
+        collection.retryRead(auth.value)
         runCurrent()
         assertEquals(2, starts)
         assertEquals(1, removals)
@@ -49,7 +51,7 @@ class CloudCollectionTest {
         events.emit(CloudSnapshot.Error(true))
         assertTrue(collection.state.value.rows.isEmpty())
         assertTrue(collection.state.value.error!!.accessDenied)
-        collection.retryRead()
+        collection.retryRead(auth.value)
         runCurrent()
         events.emit(CloudSnapshot.Data(listOf("stale macro"), cached = true, pending = false))
         assertTrue(collection.state.value.rows.isEmpty())
@@ -63,17 +65,17 @@ class CloudCollectionTest {
         runCurrent()
         val first = CompletableDeferred<Result<Unit>>()
         val documents = mutableListOf<String>()
-        collection.write("save") {
+        collection.write(auth.value, "save") {
             documents.add("document-1")
             if (documents.size == 1) first.await() else Result.success(Unit)
         }
-        collection.write("save") { error("Duplicate should never run") }
+        collection.write(auth.value, "save") { error("Duplicate should never run") }
         runCurrent()
         assertEquals(1, collection.state.value.pendingWrites)
         first.complete(Result.failure(IllegalStateException()))
         runCurrent()
         assertEquals(1, collection.state.value.failedWrites)
-        collection.retryWrites()
+        collection.retryWrites(auth.value)
         runCurrent()
         assertEquals(listOf("document-1", "document-1"), documents)
         assertEquals(0, collection.state.value.pendingWrites)
@@ -85,27 +87,60 @@ class CloudCollectionTest {
         val events = MutableSharedFlow<CloudSnapshot<String>>()
         val collection = CloudCollection(backgroundScope, auth) { events }
         runCurrent()
+        val origin = auth.value
         val old = String(charArrayOf('A'))
         events.emit(CloudSnapshot.Data(listOf(old), cached = false, pending = false))
-        assertTrue(collection.contains(old))
+        assertTrue(collection.contains(origin, old))
         val late = CompletableDeferred<Unit>()
-        collection.write("delete") {
+        collection.write(auth.value, "delete") {
             withContext(NonCancellable) { late.await() }
-            Result.failure(IllegalStateException())
+            Result.failure<Unit>(IllegalStateException())
         }
         runCurrent()
         auth.value = CloudAccount("B")
-        assertFalse(collection.contains(old))
+        assertFalse(collection.contains(origin, old))
         runCurrent()
         assertTrue(collection.state.value.rows.isEmpty())
         auth.value = CloudAccount("A")
         runCurrent()
         late.complete(Unit)
         runCurrent()
-        assertFalse(collection.contains(old))
+        assertFalse(collection.contains(origin, old))
         assertEquals(0, collection.state.value.failedWrites)
+        collection.write(origin, "stale form") { error("Old form must not write into the new session") }
+        assertEquals(0, collection.state.value.pendingWrites)
         auth.value = null
         runCurrent()
         assertNull(collection.state.value.account)
+    }
+
+    @Test fun obsoleteSnapshotsAndErrorsCannotReplaceTheNewAccountsRows() = runTest {
+        val origin = CloudAccount("A")
+        val auth = MutableStateFlow<CloudAccount?>(origin)
+        val resumeOldListener = CompletableDeferred<Unit>()
+        val events = MutableSharedFlow<CloudSnapshot<String>>()
+        var first = true
+        val collection = CloudCollection(backgroundScope, auth) {
+            if (first) {
+                first = false
+                object : Flow<CloudSnapshot<String>> {
+                    override suspend fun collect(collector: FlowCollector<CloudSnapshot<String>>) {
+                        withContext(NonCancellable) {
+                            resumeOldListener.await()
+                            collector.emit(CloudSnapshot.Data(listOf("private A"), false, false))
+                            collector.emit(CloudSnapshot.Error(true))
+                        }
+                    }
+                }
+            } else events
+        }
+        runCurrent()
+        auth.value = CloudAccount("B")
+        runCurrent()
+        events.emit(CloudSnapshot.Data(listOf("current B"), false, false))
+        resumeOldListener.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("current B"), collection.state.value.rows)
+        assertNull(collection.state.value.error)
     }
 }

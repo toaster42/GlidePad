@@ -374,7 +374,7 @@ fun MacrosScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                CloudSyncStatus(sync, viewModel.macrosSync::retryRead, viewModel.macrosSync::retryWrites)
+                CloudSyncStatus(sync, { viewModel.macrosSync.retryRead(cloudAccount) }, { viewModel.macrosSync.retryWrites(cloudAccount) })
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
@@ -386,8 +386,8 @@ fun MacrosScreen(
                     items(cloudMacros) { macro ->
                         CloudMacroCard(
                             macro = macro,
-                            onClick = { viewModel.executeCloudMacro(macro) },
-                            onDelete = { viewModel.deleteCloudMacro(macro) }
+                            onClick = { viewModel.executeCloudMacro(cloudAccount, macro) },
+                            onDelete = { viewModel.deleteCloudMacro(cloudAccount, macro) }
                         )
                     }
 
@@ -519,6 +519,7 @@ fun MacrosScreen(
     if (showCreateMacroDialog && cloudAccount != null) {
         CreateMacroDialog(
             viewModel = viewModel,
+            account = cloudAccount,
             onDismiss = { showCreateMacroDialog = false }
         )
     }

@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.MainViewModel
+import com.example.data.repository.CloudAccount
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.SurfaceDark700
 import com.example.ui.theme.SurfaceDark800
@@ -39,8 +40,9 @@ import com.example.ui.theme.TextSecondary
  * @param onDismiss Callback invoked when the dialog is dismissed.
  */
 @Composable
-fun SavePcProfileDialog(
+internal fun SavePcProfileDialog(
     viewModel: MainViewModel,
+    account: CloudAccount?,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -88,7 +90,7 @@ fun SavePcProfileDialog(
                         Toast.makeText(context, "Please enter a profile name", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
-                    viewModel.saveCurrentAsPcProfile(profileName.trim())
+                    viewModel.saveCurrentAsPcProfile(account, profileName.trim())
                     onDismiss()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = NeonCyan),

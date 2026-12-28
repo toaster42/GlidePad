@@ -52,32 +52,7 @@ class CloudMacrosRepository(private val context: Context) {
 
             if (snapshot != null) {
                 val macros = snapshot.documents.mapNotNull { doc ->
-                    try {
-                        val label = doc.getString("label") ?: return@mapNotNull null
-                        val description = doc.getString("description") ?: ""
-                        val rawKeys = doc.get("shortcutKeys")
-                        val shortcutKeys = when (rawKeys) {
-                            null -> emptyList()
-                            is List<*> -> rawKeys.map { it as? String ?: return@mapNotNull null }
-                            else -> return@mapNotNull null
-                        }
-                        val actionType = doc.getString("actionType") ?: "KEYBOARD"
-                        val targetPayload = doc.getString("targetPayload") ?: ""
-                        val sortOrder = doc.getLong("sortOrder")?.toInt() ?: 0
-
-                        CloudMacro(
-                            id = doc.id,
-                            label = label,
-                            description = description,
-                            shortcutKeys = shortcutKeys,
-                            actionType = actionType,
-                            targetPayload = targetPayload,
-                            sortOrder = sortOrder
-                        )
-                    } catch (e: Exception) {
-                        Log.e("CloudMacrosRepo", "Error parsing macro", e)
-                        null
-                    }
+                    decodeMacro(doc.id, doc.data.orEmpty())
                 }
                 trySend(CloudSnapshot.Data(macros, snapshot.metadata.isFromCache, snapshot.metadata.hasPendingWrites()))
             }

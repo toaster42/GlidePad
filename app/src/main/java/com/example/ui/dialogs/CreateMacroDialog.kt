@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.MainViewModel
+import com.example.data.repository.CloudAccount
 import com.example.model.CloudMacro
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.SurfaceDark700
@@ -51,8 +52,9 @@ import com.example.ui.theme.TextSecondary
  * @param onDismiss Callback invoked when the dialog is cancelled or after a macro is saved.
  */
 @Composable
-fun CreateMacroDialog(
+internal fun CreateMacroDialog(
     viewModel: MainViewModel,
+    account: CloudAccount?,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -216,7 +218,7 @@ fun CreateMacroDialog(
                         targetPayload = targetPayload.trim()
                     )
 
-                    viewModel.saveCloudMacro(macro)
+                    viewModel.saveCloudMacro(account, macro)
                     onDismiss()
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = NeonCyan),

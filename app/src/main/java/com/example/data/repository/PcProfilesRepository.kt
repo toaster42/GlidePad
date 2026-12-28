@@ -51,31 +51,7 @@ class PcProfilesRepository(private val context: Context) {
 
             if (snapshot != null) {
                 val profiles = snapshot.documents.mapNotNull { doc ->
-                    try {
-                        val name = doc.getString("name") ?: return@mapNotNull null
-                        val ipAddress = doc.getString("ipAddress") ?: return@mapNotNull null
-                        val port = doc.getLong("port")?.toInt() ?: 8889
-                        val macAddress = doc.getString("macAddress") ?: ""
-                        val isDefault = doc.getBoolean("isDefault") ?: false
-                        val pointerSensitivity = doc.getDouble("pointerSensitivity") ?: 1.25
-                        val accelerationMultiplier = doc.getDouble("accelerationMultiplier") ?: 1.20
-                        val accelerationProfile = doc.getString("accelerationProfile") ?: "DYNAMIC"
-
-                        SavedPcProfile(
-                            id = doc.id,
-                            name = name,
-                            ipAddress = ipAddress,
-                            port = port,
-                            macAddress = macAddress,
-                            isDefault = isDefault,
-                            pointerSensitivity = pointerSensitivity,
-                            accelerationMultiplier = accelerationMultiplier,
-                            accelerationProfile = accelerationProfile
-                        )
-                    } catch (e: Exception) {
-                        Log.e("PcProfilesRepo", "Error parsing profile", e)
-                        null
-                    }
+                    decodeProfile(doc.id, doc.data.orEmpty())
                 }
                 trySend(CloudSnapshot.Data(profiles, snapshot.metadata.isFromCache, snapshot.metadata.hasPendingWrites()))
             }
