@@ -1,0 +1,10 @@
+{
+    "runId":  "RUN-20261228-002",
+    "specPath":  "factory/specs/SPEC-009-release-preparation-and-signing-checks.md",
+    "specSha256":  "09a7295d1716912d22c33a83f163ba78ed34fa37f131fa22d4d9901bc1f78810",
+    "targetProject":  ".",
+    "approvedAtUtc":  "2026-12-28T21:26:48Z",
+    "approvalMode":  "standard",
+    "decisionBasis":  "human",
+    "approvedBy":  "user"
+}
